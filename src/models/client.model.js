@@ -8,19 +8,21 @@ const clientSchema = new mongoose.Schema(
         // Usuario que lo creó
         user: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'User'
+            ref: 'User',
+            required: true
         },
         // Compañía a la que pertenece
         company: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'Company'
+            ref: 'Company',
+            required: true
         },
         // Nombre del cliente
         name: {
             type: String,
-            trim: true
+            trim: true,
+            required: true
         },
-        // CIF/NIF del cliente  (TODO: unique ??)
         cif: {
             type: String,
             required: [true, 'El identificador fiscal es requerido'],
@@ -42,17 +44,18 @@ const clientSchema = new mongoose.Schema(
         },
         email: {
             type: String,
-            unique: true,
             required: [true, 'El email es requerido'],
             lowercase: true,
             trim: true,
             match: [/^\S+@\S+\.\S+$/, 'Email no válido'],
-            maxlength: [254, 'El email no puede exceder 254 caracteres']
+            maxlength: [254, 'El email no puede exceder 254 caracteres'],
+            default: undefined
         },
         phone: {
             // TODO: que checks aplicamos al phone?
             type: String,
-            trim: true
+            trim: true,
+            default: undefined
         },
         address
     },
