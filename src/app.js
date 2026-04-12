@@ -66,4 +66,9 @@ const startServer = async () => {
     })
 }
 
-startServer();
+try {
+    await startServer();
+} catch (err) {
+    console.error('Error al iniciar el servidor:', err);
+    process.exit(1);
+}

@@ -10,6 +10,10 @@ export const notFound = (req, res, next) => {
 
 /**
  * Middleware global de errores, recibe
+ * @param {Error} err
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 export const errorHandler = (err, req, res, next) => {
   console.error('Error:', err.message);

@@ -150,7 +150,7 @@ export const newPasswordSchema = z.object({
     body: z.object({
         currentPassword: passwordField,
         newPassword: passwordField,
-    }).refine((data) => data.currentPassword != data.newPassword, {
+    }).refine((data) => data.currentPassword !== data.newPassword, {
         error: "Las contraseñas han de ser distintas",
         path: ["newPassword"],
     }),
