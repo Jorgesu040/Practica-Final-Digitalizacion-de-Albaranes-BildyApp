@@ -16,8 +16,8 @@ import {
 import { compare, encrypt } from "../utils/handlePassword.js"
 import { AppError } from "../utils/AppError.js"
 import notificationEmitter from "../services/notification.service.js"
-import fs from 'fs/promises';
-import path from 'path';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 
 // POST /api/user/register
@@ -34,7 +34,7 @@ export const registerUser = async (req, res, next) => {
         }
 
         // Si el usuario existía eliminado lógicamente, lo restauramos en lugar de crear duplicado
-        if (existingUser && existingUser.deleted) {
+        if (existingUser?.deleted) {
             const {
                 accessToken,
                 refreshToken,
@@ -353,7 +353,7 @@ export const uploadCompanyLogo = async (req, res, next) => {
     try {
         const retrievedUser = await User.findById(user._id)
 
-        if (!retrievedUser || !retrievedUser.company) {
+        if (!retrievedUser?.company) {
             // Si hay un error, borramos el archivo que Multer acaba de subir para no dejar basura
             await fs.unlink(req.file.path).catch(console.error);
 
@@ -428,7 +428,7 @@ export const refreshAccessToken = async (req, res, next) => {
     // Verificar que el refresh token existe en la base de datos
     const storedToken = await RefreshToken.findOne({ token: refreshToken }).populate('userRef')
 
-    if (!storedToken || !storedToken.isActive()) {
+    if (!storedToken?.isActive()) {
         return next(AppError.unauthorized('INVALID_REFRESH_TOKEN', 'INVALID_REFRESH_TOKEN'))
     }
 
@@ -467,8 +467,7 @@ export const logoutUser = async (req, res, next) => {
 // DELETE /api/user
 export const deleteUser = async (req, res, next) => {
     const user = req.user;
-    const isSoftDelete = req.query.soft === 'true';
-
+    const { soft: isSoftDelete } = req.query;
     try {
         const { deletedUser, soft } = await deleteUserByMode({
             userId: user._id,
@@ -548,7 +547,7 @@ export const inviteUser = async (req, res, next) => {
         // 2. Nos aseguramos de que quien invita está validado y pertenece a una compañía
         const retrievedAdmin = await User.findById(adminUser._id);
 
-        if (!retrievedAdmin || !retrievedAdmin.company) {
+        if (!retrievedAdmin?.company) {
             return next(AppError.forbidden('El usuario debe pertenecer a una compañía para poder invitar', 'COMPANY_REQUIRED'));
         }
 

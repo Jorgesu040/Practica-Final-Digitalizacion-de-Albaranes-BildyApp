@@ -13,6 +13,7 @@ import {
     inviteSchema,
     refreshTokenSchema,
     logoutSchema,
+    deleteUserSchema,
 } from '../validators/user.validator.js';
 
 import {
@@ -132,7 +133,7 @@ router.post('/logout', validate(logoutSchema), authMiddleware, logoutUser)
 * - Disponible para usuarios pending y verified
 * - Soft delete con ?soft=true
 */
-router.delete('/', authMiddleware, deleteUser)
+router.delete('/', validate(deleteUserSchema), authMiddleware, deleteUser)
 
 /** Cambiar contraseña **/
 /*
