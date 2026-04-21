@@ -19,19 +19,23 @@ const deliveryNoteSchema = new mongoose.Schema(
         // - Referencias
         user: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'User'
+            ref: 'User',
+            required: true
         },
         company: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'Company'
+            ref: 'Company',
+            required: true
         },
         client: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'Client'
+            ref: 'Client',
+            required: true
         },
         project: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'Project'
+            ref: 'Project',
+            required: true
         },
 
         // - Datos generales
@@ -41,10 +45,17 @@ const deliveryNoteSchema = new mongoose.Schema(
                 values: ['material', 'hours'],
                 message: '{VALUE} no es un formato válido'
             },
-            default: 'material'
+            default: 'material',
+            required: true
+        },
+        description: {
+            type: String,
+            trim: true,
+            required: true
         },
         workDate: {
-            type: Date
+            type: Date,
+            required: true
         },
 
         // - Campos formato material

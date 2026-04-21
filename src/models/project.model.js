@@ -7,38 +7,39 @@ const projectSchema = new mongoose.Schema(
         // Usuario que lo creó
         user: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'User'
+            ref: 'User',
+            required: true
         },
         // Compañía a la que pertenece
         company: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'Company'
+            ref: 'Company',
+            required: true
         },
         // Cliente asociado
         client: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'Client'
+            ref: 'Client',
+            required: true
         },
 
         // Nombre del proyecto
         name: {
             type: String,
-            trim: true
+            trim: true,
+            required: true
         },
-        // TODO: Select false??
         // Código interno único
         projectCode: {
             type: String,
             unique: true,
-            trim: true
+            trim: true,
+            required: true
         },
         address,
-
         // Email de contacto del proyecto
         email: {
             type: String,
-            unique: true,
-            required: [true, 'El email es requerido'],
             lowercase: true,
             trim: true,
             match: [/^\S+@\S+\.\S+$/, 'Email no válido'],
@@ -48,13 +49,12 @@ const projectSchema = new mongoose.Schema(
         notes: {
             type: String,
             trim: true,
+            default: undefined
         },
         active: {
             type: Boolean,
             default: true
         }
-
-
     },
     {
         timestamps: true,
