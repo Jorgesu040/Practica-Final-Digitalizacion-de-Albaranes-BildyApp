@@ -4,7 +4,7 @@ import {buildClientQuery} from "../utils/queryHelpers.js";
 
 export const createClient = async (req, res, next) => {
     const {name, cif, email, phone, address} = req.body
-    const user = req.body
+    const user = req.user
 
     try {
         const existingClient = await Client.findOne({cif, company: user.company}).setOptions({withDeleted: true})
@@ -14,7 +14,7 @@ export const createClient = async (req, res, next) => {
         }
 
         if (existingClient?.deleted) {
-            AppError.conflict('Este cliente fue archivado. Usa el endpoint de restauración.', 'CLIENT_CIF_ARCHIVED')
+            return next(AppError.conflict('Este cliente fue archivado. Usa el endpoint de restauración.', 'CLIENT_CIF_ARCHIVED'))
         }
 
         const clientData = {
@@ -36,7 +36,7 @@ export const createClient = async (req, res, next) => {
 
     } catch (err) {
         console.log(err)
-        next(AppError.internal('ERR_REGISTERING_USER', 'ERR_REGISTERING_USER'))
+        next(AppError.internal('ERR_REGISTERING_CLIENT', 'ERR_REGISTERING_CLIENT'))
     }
 }
 
@@ -44,7 +44,7 @@ export const createClient = async (req, res, next) => {
 export const updateClient = async (req, res, next) => {
     const {id} = req.params;
     const {name, email, phone, address} = req.body;
-    const user = req.body
+    const user = req.user
 
     try {
         const client = await Client.findOne({_id: id, company: user.company});
@@ -72,7 +72,7 @@ export const updateClient = async (req, res, next) => {
 
 export const getClients = async (req, res, next) => {
 
-    const user = req.body
+    const user = req.user
 
     try {
         const {filter, sortObj, skip, limitNum, pageNum} = buildClientQuery(req.query, user.company);
@@ -99,7 +99,7 @@ export const getClients = async (req, res, next) => {
 
 export const getClientById = async (req, res, next) => {
     const {id} = req.params;
-    const user = req.body
+    const user = req.user
 
     try {
         const client = await Client.findOne({_id: id, company: user.company});
@@ -122,16 +122,16 @@ export const deleteClient = async (req, res, next) => {
 
     try {
 
-        let deletedUser;
+        let deletedClient;
 
-        if (soft === 'true') {
-            deletedUser = await Client.softDeleteById(id, user.email || null);
+        if (soft) {
+            deletedClient = await Client.softDeleteById(id, user.email || null);
         } else {
-            deletedUser = await Client.hardDelete(id);
+            deletedClient = await Client.hardDelete(id);
         }
 
 
-        if (!deletedUser) {
+        if (!deletedClient) {
             return next(AppError.notFound('CLIENT_NOT_FOUND', 'CLIENT_NOT_FOUND'))
         }
 
