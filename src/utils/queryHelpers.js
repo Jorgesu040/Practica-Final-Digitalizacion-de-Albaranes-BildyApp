@@ -78,7 +78,7 @@ export const buildProjectQuery = (query, company) => {
         company,
         ...(name && { name: { $regex: name, $options: 'i' } }),
         ...(client && {client: client}),
-        ...(active && {active: active})
+        ...(active !== undefined && {active: active})
     };
 
     return { filter, sortObj, skip, limitNum, pageNum };
@@ -118,7 +118,7 @@ export const buildDeliveryNoteQuery = (query, company) => {
         ...(project && {project: project}),
         ...(client && {client: client}),
         ...(format && {format: format}),
-        ...(signed && {signed: signed === 'true'}),
+        ...(signed !== undefined && {signed: signed}),
         ...(from && to && {workDate: {$gte: new Date(from), $lte: new Date(to)}}),
     };
 

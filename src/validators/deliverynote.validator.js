@@ -9,9 +9,9 @@ const workerSchema = z.object({
 export const createDeliveryNoteSchema = z.object({
     body: z.object({
         project: objectIdSchema,
-        workDate: z.date({error: 'La fecha de trabajo debe ser una fecha válida'}),
+        workDate: z.coerce.date({error: 'La fecha de trabajo debe ser una fecha válida'}),
         description: z.string().trim().min(1, {error: 'La descripción no puede estar vacía'}),
-        format: z.enum(['material', 'hours'], {error: 'El formato debe ser "material" o "value"'}),
+        format: z.enum(['material', 'hours'], {error: 'El formato debe ser "material" o "hours"'}),
 
         // Material:
         material: z.string().trim().min(1, {error: 'El material no puede estar vacío'}).optional(),
@@ -44,8 +44,8 @@ export const createDeliveryNoteSchema = z.object({
 
 export const getDeliveryNotesSchema = z.object({
     query: z.object({
-        page: z.int().positive({error: 'El número de página debe ser un entero positivo'}).optional(),
-        limit: z.int().positive({error: 'El límite debe ser un entero positivo'}).optional(),
+        page: z.coerce.number().int().positive({error: 'El número de página debe ser un entero positivo'}).optional(),
+        limit: z.coerce.number().int().positive({error: 'El límite debe ser un entero positivo'}).optional(),
         project: objectIdSchema.optional(),
         client: objectIdSchema.optional(),
         format: z.enum(['material', 'hours'], {error: 'El formato debe ser "material" o "hours'}).optional(),

@@ -55,3 +55,10 @@ export const cifOrNifField = z.union([cifField, nifField], {
 export const objectIdSchema = z
     .string()
     .regex(/^[0-9a-fA-F]{24}$/, 'ID no válido');
+
+
+export const paramsIdSchema = z.object({
+    params: z.object({
+        id: objectIdSchema
+    })
+});

@@ -101,7 +101,7 @@ const deliveryNoteSchema = new mongoose.Schema(
             default: undefined
         },
 
-        // ── Firma ──
+        // - Firma
         signed: {
             type: Boolean,
             default: false
@@ -114,8 +114,18 @@ const deliveryNoteSchema = new mongoose.Schema(
             trim: true
         },
 
-        // ── PDF generado ──
+        // - PDF generado
         pdfUrl: {
+            type: String,
+            trim: true
+        },
+
+        // - public_id(s) de Cloudinary
+        pdfPublicId: {
+            type: String,
+            trim: true
+        },
+        signaturePublicId: {
             type: String,
             trim: true
         }

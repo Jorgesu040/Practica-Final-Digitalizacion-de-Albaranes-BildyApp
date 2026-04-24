@@ -14,8 +14,10 @@ import {
     getDeliveryNotes,
     getDeliveryNoteById,
     deleteDeliveryNote,
+    getDeliveryNotePDF,
+    signDeliveryNote
 } from "../controllers/deliverynote.controller.js";
-import {objectIdSchema} from "../validators/reusable.validator.js";
+import {paramsIdSchema} from "../validators/reusable.validator.js";
 
 const protectMiddleware = [authMiddleware, checkVerified, hasCompany];
 const router = Router()
@@ -62,16 +64,16 @@ router.get('/', validate(getDeliveryNotesSchema), ...protectMiddleware, getDeliv
 * - Si no se encuentra el proyecto -> 404 Not Found
 * - De las relaciones existentes devuelve los objetos User, Company, Project y Client populated
 */
-router.get('/:id', validate(objectIdSchema), ...protectMiddleware, getDeliveryNoteById)
+router.get('/:id', validate(paramsIdSchema), ...protectMiddleware, getDeliveryNoteById)
 
 /** Descargar el pdf asociado a un albarán **/
 /*
-* - Genera un pdf la primera vez que se ejecuta y lo sube a la nube
-* - Si ya se ha ejecutado se devuelve el pdf (versión firmada o sin firmar dependiendo de si se ha firmado)
+* - Genera un pdf y lo devuelve para descargar, si aún no se ha firmado, el pdf se genera en cada petición
+* - Si el albarán ya está firmado, existe un pdf generado con la firma en la nube, por lo que se descarga ese pdf con la firma incluida
 * - Devuelve un pdf los datos del usuario, del cliente, del proyecto y del albarán (horas o materiales), y la firma si está firmado
 * - Solo se puede descargar los albaranes pertenecientes al usuario (o si es el dueño los de la compañía la de sus empleados (guests))
 */
-router.get('/pdf/:id', validate(objectIdSchema), ...protectMiddleware, getDeliveryNoteById) // TODO: crear función específica para descargar pdf, que genere el pdf si no existe y lo devuelva (con la firma si ya se ha firmado)
+router.get('/pdf/:id', validate(paramsIdSchema), ...protectMiddleware, getDeliveryNotePDF)
 
 
 /** Ruta que permite firmar un albarán (subir img firma y generar pdf firmado) **/
@@ -82,14 +84,16 @@ router.get('/pdf/:id', validate(objectIdSchema), ...protectMiddleware, getDelive
 * - Sube a la nube tanto el pdf firmado como la imagen de la firma (en formato png o jpg)
 * - Si no se encuentra el albarán -> 404 Not Found
 */
-router.patch('/:id/sign', validate(objectIdSchema), ...protectMiddleware, signDeliveryNote) // TODO: crear función específica para firmar un albarán, que reciba la imagen de la firma, genere el pdf firmado y lo suba a la nube (reemplazando el pdf sin firmar si ya existía)
+import {memoryPhotoUploadMiddleware} from "../middleware/upload.js";
+
+router.patch('/:id/sign', validate(paramsIdSchema), ...protectMiddleware, memoryPhotoUploadMiddleware.single('signatureImg'), signDeliveryNote) 
 
 /** Permite eliminar un albarán **/
 /* Requiere token JWT e id del albarán a eliminar, solo se puede eliminar un albarán si el usuario es el dueño o es un guest y pertenece a la compañía del dueño
 * - No se puede eliminar un albarán firmado, si se intenta eliminar un albarán firmado, devuelve un error 409 indicando que no se puede eliminar un albarán firmado
 * - Si no se encuentra el albarán -> 404 Not Found
  */
-router.delete('/:id', validate(objectIdSchema), ...protectMiddleware, deleteDeliveryNote)
+router.delete('/:id', validate(paramsIdSchema), ...protectMiddleware, deleteDeliveryNote)
 
 export default router;
 

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { AppError } from '../utils/AppError.js';
+import multer from "multer";
 
 /**
  * Middleware para rutas no encontradas
@@ -77,20 +78,29 @@ export const errorHandler = (err, req, res, next) => {
   }
   
   // Error de Multer
-  if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({
-      error: true,
-      message: 'Archivo muy grande',
-      code: 'FILE_TOO_LARGE'
-    });
-  }
-  
-  if (err.code === 'LIMIT_FILE_COUNT') {
-    return res.status(400).json({
-      error: true,
-      message: 'Demasiados archivos',
-      code: 'TOO_MANY_FILES'
-    });
+  if (err instanceof multer.MulterError) {
+    switch (err.code) {
+      case 'LIMIT_FILE_SIZE':
+        return res.status(400).json({
+          error: true,
+          message: 'Archivo muy grande',
+          code: 'FILE_TOO_LARGE'
+        });
+      case 'LIMIT_FILE_COUNT':
+        return res.status(400).json({
+          error: true,
+          message: 'Solo se permite subir un archivo',
+          code: 'TOO_MANY_FILES'
+        });
+      case 'LIMIT_UNEXPECTED_FILE':
+        return res.status(400).json({
+          error: true,
+          message: `Campo no esperado: ${err.field}`,
+            code: 'UNEXPECTED_FILE'
+        });
+      default:
+        return res.status(400).json({ error: err.message });
+    }
   }
   
   // Error de JWT inválido o malformado
