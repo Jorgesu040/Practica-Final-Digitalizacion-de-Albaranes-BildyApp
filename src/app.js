@@ -3,10 +3,11 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
 import mongoSanitize from 'express-mongo-sanitize'
-import dbConnect from './config/db.js'
+import dbConnect, { checkDatabaseConnection } from './config/db.js'
 import routes from './routes/index.js'
 import { errorHandler, notFound } from './middleware/error-handler.js';
-
+import swaggerUi from 'swagger-ui-express';
+import swaggerSpecs from './docs/swagger.js';
 
 const app = express();
 
@@ -37,8 +38,11 @@ const mongoSanitizeExpress5 = (req, res, next) => {
 app.use(cors())
 app.use(helmet())
 app.use(express.json())
-app.use(express.urlencoded({extended: true}))
+app.use(express.urlencoded({ extended: true }))
 app.use(mongoSanitizeExpress5)
+
+// Swagger UI
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs));
 
 app.use('/uploads', express.static('uploads'));
 
