@@ -11,7 +11,7 @@ import {
     deleteClientSchema
 } from "../validators/client.validator.js";
 
-import {objectIdSchema} from "../validators/reusable.validator.js";
+import {paramsIdSchema} from "../validators/reusable.validator.js";
 
 import {
     createClient,
@@ -82,7 +82,7 @@ router.get('/', validate(getClientsSchema) ,...protectMiddleware, getClients)
 * - Requiere token JWT e id, devuelve el cliente asociado al Company del User obtenido del JWT y con el id proporcionado
 * - Si no se encuentra el cliente -> 404 Not Found
 */
-router.get('/:id', validate(objectIdSchema), ...protectMiddleware, getClientById)
+router.get('/:id', validate(paramsIdSchema), ...protectMiddleware, getClientById)
 
 /** Permite archivar (soft) o borrar (hard) a un cliente de una empresa **/
 /*
@@ -104,6 +104,6 @@ router.get('/archived', ...protectMiddleware, getArchivedClients)
 * - Requiere JWT (validacion), devuelve el cliente restaurado si el usuario que lo restaura pertenece a la misma empresa que el cliente
 * - Si no se encuentra el cliente -> 404 Not Found
 */
-router.patch('/:id/restore', ...protectMiddleware, restoreClient)
+router.patch('/:id/restore', validate(paramsIdSchema), ...protectMiddleware, restoreClient)
 
 export default router;

@@ -27,8 +27,8 @@ export const updateProjectSchema = z.object({
 
 export const getProjectsSchema = z.object({
     query: z.object({
-        page: z.int().positive( { error: 'El número de página debe ser un entero positivo' }).optional(),
-        limit: z.int().positive( { error: 'El límite debe ser un entero positivo' }).optional(),
+        page: z.coerce.number().int().positive( { error: 'El número de página debe ser un entero positivo' }).optional(),
+        limit: z.coerce.number().int().positive( { error: 'El límite debe ser un entero positivo' }).optional(),
         name: z.string().trim().optional(),
         client: objectIdSchema.optional(),
         active: z.stringbool({ error: 'El valor de active debe ser true o false' }).optional(),

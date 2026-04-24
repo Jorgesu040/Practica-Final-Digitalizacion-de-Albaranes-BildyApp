@@ -10,7 +10,7 @@ import {
     getProjectsSchema,
     deleteProjectSchema
 } from "../validators/project.validator.js";
-import {objectIdSchema} from "../validators/reusable.validator.js";
+import {paramsIdSchema} from "../validators/reusable.validator.js";
 
 import {
     createProject,
@@ -30,7 +30,7 @@ const router = Router();
 /** Recibe todos los datos necesarios para crear un proyecto (requiere JWT) **/
 /*
 * - Esta ruta es la creación de un proyecto, para ello, se reciben y validan los siguientes datos:
-*   - name, clientId, projectCode
+*   - name, client (ID del cliente), projectCode
 *   - email, notes, address no hacen falta para empezar, pero se validan si se envían
 *
 * - Válida el email, normalizado a minúsculas
@@ -80,7 +80,7 @@ router.get("/", validate(getProjectsSchema) ,...protectMiddleware, getProjects)
 * - Requiere token JWT e id, devuelve el proyecto asociado al Company del User obtenido del JWT y con el id proporcionado
 * - Si no se encuentra el proyecto -> 404 Not Found
 */
-router.get('/:id', validate(objectIdSchema) ,...protectMiddleware, getProjectById)
+router.get('/:id', validate(paramsIdSchema) ,...protectMiddleware, getProjectById)
 
 /** Permite archivar (soft) o borrar (hard) a proyecto de una empresa **/
 /*
@@ -102,7 +102,7 @@ router.get('/archived', ...protectMiddleware, getArchivedProject)
 * - Requiere JWT (validación), devuelve el proyecto restaurado si el usuario que lo restaura pertenece a la misma empresa que el cliente
 * - Si no se encuentra el proyecto -> 404 Not Found
 */
-router.patch('/:id/restore', validate(objectIdSchema), ...protectMiddleware, restoreProject)
+router.patch('/:id/restore', validate(paramsIdSchema), ...protectMiddleware, restoreProject)
 
 
 export default router;

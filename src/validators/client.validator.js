@@ -18,13 +18,16 @@ export const updateClientSchema = z.object({
         email: emailField.optional(),
         phone: z.string().trim().min(1, { error: 'El teléfono no puede estar vacío' }).optional(),
         address: addressSchema.optional()
+    }),
+    params: z.object({
+        id: objectIdSchema
     })
 })
 
 export const getClientsSchema = z.object({
     query: z.object({
-        page: z.int().positive( { error: 'El número de página debe ser un entero positivo' }).optional(),
-        limit: z.int().positive( { error: 'El límite debe ser un entero positivo' }).optional(),
+        page: z.coerce.number().int().positive( { error: 'El número de página debe ser un entero positivo' }).optional(),
+        limit: z.coerce.number().int().positive( { error: 'El límite debe ser un entero positivo' }).optional(),
         name: z.string().trim().optional(),
         sort: z.enum(['createdAt', '-createdAt'], { error: 'El campo de ordenación no es válido' }).optional()
     })
