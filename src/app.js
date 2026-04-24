@@ -43,11 +43,27 @@ app.use(mongoSanitizeExpress5)
 app.use('/uploads', express.static('uploads'));
 
 // Health chech
-app.get('/health', (req, res) => {
-    res.json( {
+app.get('/health', async (req, res) => {
+
+    const healthcheck = {
         status: 'ok',
-        timestamp: new Date().toISOString()
-    });
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+        environment: process.env.NODE_ENV || 'development',
+    }
+
+    try {
+        // Verificar conexión a BD
+        await checkDatabaseConnection();
+        healthcheck.db = 'connected';
+    } catch (error) {
+        healthcheck.status = 'error';
+        healthcheck.db = 'disconnected';
+        return res.status(503).json(healthcheck);
+    }
+
+    res.json(healthcheck);
+
 });
 
 // Routes API (index.routes.js)
