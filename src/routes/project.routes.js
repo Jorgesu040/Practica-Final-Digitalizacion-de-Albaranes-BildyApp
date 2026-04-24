@@ -22,90 +22,387 @@ import {
     updateProject
 } from "../controllers/project.controller.js";
 
-
 const protectMiddleware = [authMiddleware, checkVerified, hasCompany];
 
 const router = Router();
 
-/** Recibe todos los datos necesarios para crear un proyecto (requiere JWT) **/
-/*
-* - Esta ruta es la creación de un proyecto, para ello, se reciben y validan los siguientes datos:
-*   - name, client (ID del cliente), projectCode
-*   - email, notes, address no hacen falta para empezar, pero se validan si se envían
-*
-* - Válida el email, normalizado a minúsculas
-* - Verifica la existencia de que el projectCode es único (si no devuelve 409)
-* - Verifica que exista ese cliente en esa compañía
-*
-* **Respuesta**:
-* - Devuelve el proyecto creado
-* - Al proyecto se le asigna el usuario y compañia que lo creo y el cliente que se haya enviado en la petición
-*
-* * **Nota**: si se intenta crear un proyecto archivado (se repite projectCode), se devuelve un error 409 indicando que el proyecto con ese codigo ya existe, pero está archivado, y se le sugiere al usuario que lo restaure.
+/**
+ * @openapi
+ * /project:
+ *   post:
+ *     tags:
+ *       - Projects
+ *     summary: Crear un nuevo proyecto
+ *     description: Crea un nuevo proyecto asociado a la compañía del usuario. Requiere autenticación.
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/CreateProject'
+ *     responses:
+ *       201:
+ *         description: Proyecto creado correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 project:
+ *                   type: object
+ *                   description: Datos completos del proyecto (modelo Project)
+ *       404:
+ *         description: Cliente no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       409:
+ *         description: El código de proyecto ya existe o está archivado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno del servidor al crear el proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.post('/', validate(createProjectSchema), ...protectMiddleware, createProject)
 
-/** Ruta que permite cambiar ciertos datos de un proyecto ya creado **/
-/*
-* - Esta ruta sirve para actualizar los datos del proyecto de un cliente, permite cambiar:
-*   - name, email, address y notes
-* - Requiere un JWT en la cabecera
-* - Si: JWT existe y el proyecto existe, realiza los cambios
-*   - Se devuelve un ACK (un 200) + proyecto actualizado
-* - Si no: 403 Unauthorized
-* - Si no se encuentra el proyecto -> 404 not found
+/**
+ * @openapi
+ * /project/{id}:
+ *   put:
+ *     tags:
+ *       - Projects
+ *     summary: Actualizar un proyecto
+ *     description: Actualiza los datos de un proyecto existente. Requiere autenticación.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: ID del proyecto a actualizar
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdateProject'
+ *     responses:
+ *       200:
+ *         description: Proyecto actualizado correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 project:
+ *                   type: object
+ *                   description: Datos completos del proyecto (modelo Project)
+ *       404:
+ *         description: Proyecto no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno del servidor al actualizar el proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.put("/:id", validate(updateProjectSchema),...protectMiddleware, updateProject)
 
-/** Ruta que permite obtener todos los proyectos asociados a la compañia del usuario **/
-/*
-* - Requiere JWT, devuelve los proyecto asociados al Company del User obtenido del JWT
-* - Implementa paginación con query params:
-*  - page (número de página, default 1)
-*  - limit (número de proyectos por página, default 10)
-* - Implementa filtrado con query params (client, name, active)
-* - Implementa ordenación con el param sort (campo a ordenar, default '(-)createdAt')
-*
-* **Respuesta**:
-* - Devuelve un objeto con:
-*   - projects: array de clientes que cumplen los criterios de búsqueda, paginados y ordenados
-*   - totalPages: número total de páginas disponibles según el total de clientes
-*   - totalItems: número total de clientes que cumplen los criterios de búsqueda
-*   - currentPage: página actual
+/**
+ * @openapi
+ * /project:
+ *   get:
+ *     tags:
+ *       - Projects
+ *     summary: Listar proyectos
+ *     description: Obtiene todos los proyectos asociados a la compañía del usuario. Implementa paginación, filtrado y ordenación. Requiere autenticación.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Número de página
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Número de elementos por página
+ *       - in: query
+ *         name: client
+ *         schema:
+ *           type: string
+ *         description: Filtrar por ID de cliente
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *         description: Filtrar por nombre del proyecto
+ *       - in: query
+ *         name: active
+ *         schema:
+ *           type: boolean
+ *         description: Filtrar por estado activo
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           default: "(-)createdAt"
+ *         description: Campo para ordenar los resultados
+ *     responses:
+ *       200:
+ *         description: Lista de proyectos obtenida correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 projects:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     description: Datos completos del proyecto (modelo Project)
+ *                 totalPages:
+ *                   type: integer
+ *                 totalItem:
+ *                   type: integer
+ *                 currentPage:
+ *                   type: integer
+ *       500:
+ *         description: Error interno del servidor al obtener los proyectos
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get("/", validate(getProjectsSchema) ,...protectMiddleware, getProjects)
 
-/** Listar el proyecto asociado a la compañía del usuario buscando por ID **/
-/*
-* - Requiere token JWT e id, devuelve el proyecto asociado al Company del User obtenido del JWT y con el id proporcionado
-* - Si no se encuentra el proyecto -> 404 Not Found
-*/
+/**
+ * @openapi
+ * /project/{id}:
+ *   get:
+ *     tags:
+ *       - Projects
+ *     summary: Obtener un proyecto por ID
+ *     description: Devuelve el proyecto asociado a la compañía del usuario mediante el ID proporcionado. Requiere autenticación.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: ID del proyecto
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Proyecto encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               description: Datos completos del proyecto (modelo Project)
+ *       404:
+ *         description: Proyecto no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno del servidor al obtener el proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/:id', validate(paramsIdSchema) ,...protectMiddleware, getProjectById)
 
-/** Permite archivar (soft) o borrar (hard) a proyecto de una empresa **/
-/*
-// TODO: quien debería poder eliminar o archivar un proyecto (a sí mismo y el admin?)
-* - Requiere token JWT e id del proyecto a eliminar
-* - Si se proporciona la query param ?soft=true, se realiza un soft delete (archivado), si no se proporciona o es false, se realiza un hard delete (borrado definitivo)
-*/
+/**
+ * @openapi
+ * /project/{id}:
+ *   delete:
+ *     tags:
+ *       - Projects
+ *     summary: Eliminar o archivar un proyecto
+ *     description: Permite realizar un borrado lógico (archivado) o definitivo (borrado completo) de un proyecto de una empresa. Requiere autenticación.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: ID del proyecto a eliminar o archivar
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: soft
+ *         schema:
+ *           type: boolean
+ *         description: Si se proporciona como true, se realiza un soft delete (archivado). Si no, un hard delete (borrado definitivo).
+ *     responses:
+ *       200:
+ *         description: Proyecto eliminado o archivado correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 soft:
+ *                   type: boolean
+ *       404:
+ *         description: Proyecto no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno del servidor al eliminar el proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.delete('/:id', validate(deleteProjectSchema), ...protectMiddleware, deleteProject)
 
-/** Listar proyectos activados **/
-/*
-* - Requiere token JWT
-* - Devuelve los proyectos asociados al Company del User obtenido del JWT que han sido archivados (soft deleted)
-*/
+/**
+ * @openapi
+ * /project/archived:
+ *   get:
+ *     tags:
+ *       - Projects
+ *     summary: Listar proyectos archivados
+ *     description: Devuelve los proyectos asociados a la compañía del usuario que han sido archivados (soft deleted). Requiere autenticación.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Número de página
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Número de elementos por página
+ *       - in: query
+ *         name: client
+ *         schema:
+ *           type: string
+ *         description: Filtrar por ID de cliente
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *         description: Filtrar por nombre del proyecto
+ *       - in: query
+ *         name: active
+ *         schema:
+ *           type: boolean
+ *         description: Filtrar por estado activo
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           default: "(-)createdAt"
+ *         description: Campo para ordenar los resultados
+ *     responses:
+ *       200:
+ *         description: Lista de proyectos archivados obtenida correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 projects:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     description: Datos completos del proyecto (modelo Project)
+ *                 totalPages:
+ *                   type: integer
+ *                 totalItem:
+ *                   type: integer
+ *                 currentPage:
+ *                   type: integer
+ *       500:
+ *         description: Error interno del servidor al obtener los proyectos archivados
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/archived', ...protectMiddleware, getArchivedProject)
 
-/** Restaurar un proyecto archivado **/
-/*
-* - Requiere JWT (validación), devuelve el proyecto restaurado si el usuario que lo restaura pertenece a la misma empresa que el cliente
-* - Si no se encuentra el proyecto -> 404 Not Found
-*/
+/**
+ * @openapi
+ * /project/{id}/restore:
+ *   patch:
+ *     tags:
+ *       - Projects
+ *     summary: Restaurar un proyecto archivado
+ *     description: Restaura un proyecto archivado si el usuario que lo restaura pertenece a la misma empresa. Requiere autenticación.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: ID del proyecto archivado a restaurar
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Proyecto restaurado correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 project:
+ *                   type: object
+ *                   description: Datos completos del proyecto (modelo Project)
+ *       404:
+ *         description: Proyecto no encontrado o no está archivado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno del servidor al restaurar el proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.patch('/:id/restore', validate(paramsIdSchema), ...protectMiddleware, restoreProject)
 
-
 export default router;
-
-
-
