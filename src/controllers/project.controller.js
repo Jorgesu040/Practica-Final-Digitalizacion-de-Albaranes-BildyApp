@@ -5,11 +5,11 @@ import {buildProjectQuery} from "../utils/queryHelpers.js";
 
 
 export const createProject = async (req, res, next) => {
-    const {name, clientId, projectCode, email, notes, address} = req.body
+    const {name, client, projectCode, email, notes, address} = req.body
     const user = req.user
 
     try {
-        const existingProject = await Project.findOne({projectCode}).setOptions({withDeleted: true})
+        const existingProject = await Project.findOne({projectCode, company: user.company}).setOptions({withDeleted: true})
 
         if (existingProject && !existingProject.deleted) {
             return next(AppError.conflict('PROJECT_CODE_ALREADY_EXISTS', 'PROJECT_CODE_ALREADY_EXISTS'))
@@ -19,16 +19,16 @@ export const createProject = async (req, res, next) => {
             return next(AppError.conflict('Este proyecto fue archivado. Usa el endpoint de restauración.', 'PROJECT_CODE_ARCHIVED'))
         }
 
-        const client = await Client.findOne({_id: clientId, company: user.company })
+        const retrievedClient = await Client.findOne({_id: client, company: user.company })
 
-        if (!client) {
+        if (!retrievedClient) {
             return next(AppError.notFound('CLIENT_NOT_FOUND', 'CLIENT_NOT_FOUND'))
         }
 
         const projectData = {
             user: user._id,
             company: user.company,
-            client: clientId,
+            client: retrievedClient,
             name,
             projectCode
         }
@@ -51,7 +51,7 @@ export const createProject = async (req, res, next) => {
 
 export const updateProject = async (req, res, next) => {
     const {id} = req.params;
-    const {name, email, address, note} = req.body;
+    const {name, email, address, notes} = req.body;
     const user = req.user
 
     try {
@@ -64,7 +64,7 @@ export const updateProject = async (req, res, next) => {
         if (name) project.name = name;
         if (email) project.email = email;
         if (address) project.address = address;
-        if (note) project.note = note;
+        if (notes) project.notes = notes;
 
         await project.save();
         res.status(200).json({
@@ -128,17 +128,16 @@ export const deleteProject = async (req, res, next) => {
 
     try {
 
-        let deletedProject;
-
-        if (soft === 'true') {
-            deletedProject = await Project.softDeleteById(id, user.email || null);
-        } else {
-            deletedProject = await Project.hardDelete(id);
-        }
-
+        const deletedProject = await Project.findOne({_id: id, company: user.company});
 
         if (!deletedProject) {
             return next(AppError.notFound('PROJECT_NOT_FOUND', 'PROJECT_NOT_FOUND'))
+        }
+
+        if (soft) {
+            await Project.softDeleteById(deletedProject._id, user.email || null);
+        } else {
+            await Project.hardDelete(deletedProject._id);
         }
 
         res.status(200).json({

@@ -122,17 +122,16 @@ export const deleteClient = async (req, res, next) => {
 
     try {
 
-        let deletedClient;
-
-        if (soft) {
-            deletedClient = await Client.softDeleteById(id, user.email || null);
-        } else {
-            deletedClient = await Client.hardDelete(id);
-        }
-
+        const deletedClient = await Client.findOne({_id: id, company: user.company})
 
         if (!deletedClient) {
             return next(AppError.notFound('CLIENT_NOT_FOUND', 'CLIENT_NOT_FOUND'))
+        }
+
+        if (soft) {
+            await Client.softDeleteById(deletedClient._id, user.email || null);
+        } else {
+            await Client.hardDelete(deletedClient._id);
         }
 
         res.status(200).json({
