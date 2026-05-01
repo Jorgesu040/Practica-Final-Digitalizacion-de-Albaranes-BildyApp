@@ -3,6 +3,7 @@ import authMiddleware from "../middleware/auth.middleware.js";
 import checkVerified from "../middleware/verified.middleware.js";
 import hasCompany from "../middleware/onboarding.middleware.js";
 import {validate} from "../middleware/validate.js";
+import {memoryPhotoUploadMiddleware} from "../middleware/upload.js";
 
 import {
     createDeliveryNoteSchema,
@@ -20,82 +21,349 @@ import {
 import {paramsIdSchema} from "../validators/reusable.validator.js";
 
 const protectMiddleware = [authMiddleware, checkVerified, hasCompany];
-const router = Router()
+const router = Router();
 
-/** Recibe todos los datos necesarios para crear un albarán y asociarlo a un proyecto (requiere JWT) **/
-/*
-* - Esta ruta es la creación de un albarán, para ello, se reciben y validan los siguientes datos:
-*   - format [material u hours], projectId, workDate, description
-*   - Según el formato:
-*       - material: material, quantity, unit
-*       - hours: hours, [workers] -> ([name, hours])
-*
-* - Valída que según el formato se cumplan los campos asociados
-* - Verifica la existencia del proyecto y extrae el cliente asociado de ahí.
-* - Verifica el formato de la fecha
-*
-* **Respuesta**:
-* - Devuelve el albarán creado
-* - Al albarán se le asigna el usuario y compañia que lo creó y el cliente del proyecto que se haya enviado en la petición
+/**
+ * @openapi
+ * /:
+ *   post:
+ *     summary: Crear un nuevo albarán
+ *     description: Recibe los datos para crear un albarán (material u horas) y lo asocia al proyecto, cliente, usuario y compañía correspondientes.
+ *     tags: [Delivery Notes]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/CreateDeliveryNote'
+ *     responses:
+ *       201:
+ *         description: Albarán creado correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Albarán creado correctamente
+ *                 deliveryNote:
+ *                   type: object
+ *                   description: Datos completos del albarán (modelo DeliveryNote)
+ *       404:
+ *         description: Proyecto no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno al crear el albarán
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
-router.post('/', validate(createDeliveryNoteSchema), ...protectMiddleware, createDeliveryNote)
+router.post('/', validate(createDeliveryNoteSchema), ...protectMiddleware, createDeliveryNote);
 
-/** Ruta que permite obtener todos los albaranes asociados a la compañia del usuario **/
-/*
-* - Requiere JWT, devuelve los albaranes asociados al Company del User obtenido del JWT
-* - Implementa paginación con query params:
-*  - page (número de página, default 1)
-*  - limit (número de albaranes por página, default 10)
-* - Implementa filtrado con query params (project, client, format<hours|material>, signed<true|false>, from y to)
-* - Implementa ordenación con el param sort (campo a ordenar, default '(-)workDate')
-*
-* **Respuesta**:
-* - Devuelve un objeto con:
-*   - deliveryNotes: array de clientes que cumplen los criterios de búsqueda, paginados y ordenados
-*   - totalPages: número total de páginas disponibles según el total de clientes
-*   - totalItems: número total de clientes que cumplen los criterios de búsqueda
-*   - currentPage: página actual
+/**
+ * @openapi
+ * /:
+ *   get:
+ *     summary: Obtener todos los albaranes
+ *     description: Obtiene todos los albaranes de la compañía del usuario. Implementa paginación, filtrado y ordenación.
+ *     tags: [Delivery Notes]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Número de página
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Número de elementos por página
+ *       - in: query
+ *         name: project
+ *         schema:
+ *           type: string
+ *         description: ID del proyecto para filtrar
+ *       - in: query
+ *         name: client
+ *         schema:
+ *           type: string
+ *         description: ID del cliente para filtrar
+ *       - in: query
+ *         name: format
+ *         schema:
+ *           type: string
+ *           enum: [hours, material]
+ *         description: Formato del albarán para filtrar
+ *       - in: query
+ *         name: signed
+ *         schema:
+ *           type: boolean
+ *         description: Estado de firma para filtrar
+ *       - in: query
+ *         name: from
+ *         schema:
+ *           type: string
+ *           format: date-time
+ *         description: Fecha de inicio para filtrar
+ *       - in: query
+ *         name: to
+ *         schema:
+ *           type: string
+ *           format: date-time
+ *         description: Fecha de fin para filtrar
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *         description: Criterio de ordenación (ej. -workDate)
+ *     responses:
+ *       200:
+ *         description: Lista de albaranes devuelta con éxito
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 deliveryNotes:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                 totalPages:
+ *                   type: integer
+ *                   example: 5
+ *                 totalItem:
+ *                   type: integer
+ *                   example: 50
+ *                 currentPage:
+ *                   type: integer
+ *                   example: 1
+ *       500:
+ *         description: Error interno al obtener los albaranes
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
-router.get('/', validate(getDeliveryNotesSchema), ...protectMiddleware, getDeliveryNotes)
+router.get('/', validate(getDeliveryNotesSchema), ...protectMiddleware, getDeliveryNotes);
 
-/** Listar el albarán asociado a la compañía del usuario buscando por ID **/
-/*
-* - Requiere token JWT e id, devuelve el albarán asociado al Company del User obtenido del JWT y con el id proporcionado
-* - Si no se encuentra el proyecto -> 404 Not Found
-* - De las relaciones existentes devuelve los objetos User, Company, Project y Client populated
-*/
-router.get('/:id', validate(paramsIdSchema), ...protectMiddleware, getDeliveryNoteById)
-
-/** Descargar el pdf asociado a un albarán **/
-/*
-* - Genera un pdf y lo devuelve para descargar, si aún no se ha firmado, el pdf se genera en cada petición
-* - Si el albarán ya está firmado, existe un pdf generado con la firma en la nube, por lo que se descarga ese pdf con la firma incluida
-* - Devuelve un pdf los datos del usuario, del cliente, del proyecto y del albarán (horas o materiales), y la firma si está firmado
-* - Solo se puede descargar los albaranes pertenecientes al usuario (o si es el dueño los de la compañía la de sus empleados (guests))
-*/
-router.get('/pdf/:id', validate(paramsIdSchema), ...protectMiddleware, getDeliveryNotePDF)
-
-
-/** Ruta que permite firmar un albarán (subir img firma y generar pdf firmado) **/
-/*
-* - Requiere JWT (validación), si el pdf no existe, lo genera, si ya existe, lo actualiza (reemplaza en la nube) con la firma
-* - Solo se puede firmar los albaranes pertenecientes al usuario (o si es el dueño los de la compañía la de sus empleados (guests))
-* - Solo se puede firmar una vez, si ya está firmado, devuelve un error 409 indicando que ya está firmado
-* - Sube a la nube tanto el pdf firmado como la imagen de la firma (en formato png o jpg)
-* - Si no se encuentra el albarán -> 404 Not Found
-*/
-import {memoryPhotoUploadMiddleware} from "../middleware/upload.js";
-
-router.patch('/:id/sign', validate(paramsIdSchema), ...protectMiddleware, memoryPhotoUploadMiddleware.single('signatureImg'), signDeliveryNote) 
-
-/** Permite eliminar un albarán **/
-/* Requiere token JWT e id del albarán a eliminar, solo se puede eliminar un albarán si el usuario es el dueño o es un guest y pertenece a la compañía del dueño
-* - No se puede eliminar un albarán firmado, si se intenta eliminar un albarán firmado, devuelve un error 409 indicando que no se puede eliminar un albarán firmado
-* - Si no se encuentra el albarán -> 404 Not Found
+/**
+ * @openapi
+ * /{id}:
+ *   get:
+ *     summary: Obtener albarán por ID
+ *     description: Lista el albarán asociado a la compañía del usuario buscando por su ID.
+ *     tags: [Delivery Notes]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           $ref: '#/components/schemas/ObjectId'
+ *         description: ID del albarán
+ *     responses:
+ *       200:
+ *         description: Albarán devuelto con éxito
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 deliveryNote:
+ *                   type: object
+ *                   description: Datos completos del albarán (modelo DeliveryNote)
+ *       404:
+ *         description: Albarán no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno al obtener el albarán
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
-router.delete('/:id', validate(paramsIdSchema), ...protectMiddleware, deleteDeliveryNote)
+router.get('/:id', validate(paramsIdSchema), ...protectMiddleware, getDeliveryNoteById);
+
+/**
+ * @openapi
+ * /pdf/{id}:
+ *   get:
+ *     summary: Descargar PDF del albarán
+ *     description: Genera y devuelve el PDF del albarán para descargar. Si ya está firmado, descarga el PDF firmado desde la nube.
+ *     tags: [Delivery Notes]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           $ref: '#/components/schemas/ObjectId'
+ *         description: ID del albarán
+ *     responses:
+ *       200:
+ *         description: Archivo PDF del albarán
+ *         content:
+ *           application/pdf:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       401:
+ *         description: No tienes permisos para descargar este albarán
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Albarán no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno al obtener o generar el PDF
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/pdf/:id', validate(paramsIdSchema), ...protectMiddleware, getDeliveryNotePDF);
+
+/**
+ * @openapi
+ * /{id}/sign:
+ *   patch:
+ *     summary: Firmar un albarán
+ *     description: Firma un albarán subiendo una imagen de firma y genera un PDF firmado.
+ *     tags: [Delivery Notes]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           $ref: '#/components/schemas/ObjectId'
+ *         description: ID del albarán
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               signatureImg:
+ *                 type: string
+ *                 format: binary
+ *                 description: Imagen de la firma (png o jpg)
+ *     responses:
+ *       200:
+ *         description: Albarán firmado correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Albarán firmado correctamente
+ *                 deliveryNote:
+ *                   type: object
+ *                   description: Datos completos del albarán (modelo DeliveryNote)
+ *       401:
+ *         description: No tienes permisos para firmar este albarán
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Albarán no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       409:
+ *         description: El albarán ya está firmado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno al firmar el albarán
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.patch('/:id/sign', validate(paramsIdSchema), ...protectMiddleware, memoryPhotoUploadMiddleware.single('signatureImg'), signDeliveryNote);
+
+/**
+ * @openapi
+ * /{id}:
+ *   delete:
+ *     summary: Eliminar un albarán
+ *     description: Permite eliminar un albarán que no esté firmado si se tienen los permisos necesarios.
+ *     tags: [Delivery Notes]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           $ref: '#/components/schemas/ObjectId'
+ *         description: ID del albarán a eliminar
+ *     responses:
+ *       200:
+ *         description: Albarán eliminado correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Albarán eliminado correctamente
+ *       401:
+ *         description: No autorizado para eliminar el albarán
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Albarán no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       409:
+ *         description: No se puede eliminar un albarán firmado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Error interno al eliminar el albarán
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.delete('/:id', validate(paramsIdSchema), ...protectMiddleware, deleteDeliveryNote);
 
 export default router;
-
-
-
