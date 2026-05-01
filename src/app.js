@@ -87,7 +87,9 @@ const startServer = async () => {
 }
 
 try {
-    await startServer();
+    if (process.env.NODE_ENV !== 'test') {
+        await startServer();
+    }
 } catch (err) {
     console.error('Error al iniciar el servidor:', err);
     process.exit(1);
