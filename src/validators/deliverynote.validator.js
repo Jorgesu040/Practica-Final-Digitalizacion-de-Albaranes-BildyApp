@@ -71,3 +71,9 @@ export const getDeliveryNotesSchema = z.object({
     })
 })
 
+export const signatureFileSchema = z.object({
+    mimetype: z.enum(['image/png', 'image/jpeg', 'image/jpg'], {
+        error: 'La firma debe ser una imagen PNG o JPG'
+    })
+});
+
