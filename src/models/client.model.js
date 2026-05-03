@@ -33,18 +33,13 @@ const clientSchema = new mongoose.Schema(
             maxlength: [9, 'El identificador fiscal debe tener exactamente 9 caracteres'],
             validate: {
                 validator: function(value) {
-                    if (this.isFreelance) {
-                        return checkFormatNIF(value);
-                    }
-
-                    return checkFormatCIF(value);
+                    return checkFormatCIF(value) || checkFormatNIF(value);
                 },
-                message: 'El identificador fiscal no es válido para el tipo de compañía'
+                message: 'El identificador fiscal no es válido'
             }
         },
         email: {
             type: String,
-            required: [true, 'El email es requerido'],
             lowercase: true,
             trim: true,
             match: [/^\S+@\S+\.\S+$/, 'Email no válido'],
@@ -52,7 +47,6 @@ const clientSchema = new mongoose.Schema(
             default: undefined
         },
         phone: {
-            // TODO: que checks aplicamos al phone?
             type: String,
             trim: true,
             default: undefined

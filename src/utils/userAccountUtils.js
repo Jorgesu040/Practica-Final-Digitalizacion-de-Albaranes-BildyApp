@@ -3,7 +3,7 @@ import RefreshToken from '../models/refreshToken.model.js';
 import { encrypt } from './handlePassword.js';
 import {
     generateAccessToken,
-    generatRefreshToken,
+    generateRefreshToken,
     getRefreshTokenExpiry
 } from './handleJwt.js';
 
@@ -30,7 +30,7 @@ export const restoreDeletedUserAndIssueSession = async ({ existingUser, plainPas
     await restoredUser.save();
 
     const accessToken = generateAccessToken(restoredUser);
-    const refreshToken = generatRefreshToken(restoredUser);
+    const refreshToken = generateRefreshToken(restoredUser);
 
     await RefreshToken.create({
         userRef: restoredUser._id,

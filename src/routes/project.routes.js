@@ -201,6 +201,78 @@ router.get("/", validate(getProjectsSchema) ,...protectMiddleware, getProjects)
 
 /**
  * @openapi
+ * /project/archived:
+ *   get:
+ *     tags:
+ *       - Projects
+ *     summary: Listar proyectos archivados
+ *     description: Devuelve los proyectos asociados a la compañía del usuario que han sido archivados (soft deleted). Requiere autenticación.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Número de página
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Número de elementos por página
+ *       - in: query
+ *         name: client
+ *         schema:
+ *           type: string
+ *         description: Filtrar por ID de cliente
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *         description: Filtrar por nombre del proyecto
+ *       - in: query
+ *         name: active
+ *         schema:
+ *           type: boolean
+ *         description: Filtrar por estado activo
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           default: "(-)createdAt"
+ *         description: Campo para ordenar los resultados
+ *     responses:
+ *       200:
+ *         description: Lista de proyectos archivados obtenida correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 projects:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     description: Datos completos del proyecto (modelo Project)
+ *                 totalPages:
+ *                   type: integer
+ *                 totalItem:
+ *                   type: integer
+ *                 currentPage:
+ *                   type: integer
+ *       500:
+ *         description: Error interno del servidor al obtener los proyectos archivados
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/archived', ...protectMiddleware, getArchivedProject)
+
+/**
+ * @openapi
  * /project/{id}:
  *   get:
  *     tags:
@@ -288,77 +360,7 @@ router.get('/:id', validate(paramsIdSchema) ,...protectMiddleware, getProjectByI
  */
 router.delete('/:id', validate(deleteProjectSchema), ...protectMiddleware, deleteProject)
 
-/**
- * @openapi
- * /project/archived:
- *   get:
- *     tags:
- *       - Projects
- *     summary: Listar proyectos archivados
- *     description: Devuelve los proyectos asociados a la compañía del usuario que han sido archivados (soft deleted). Requiere autenticación.
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema:
- *           type: integer
- *           default: 1
- *         description: Número de página
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           default: 10
- *         description: Número de elementos por página
- *       - in: query
- *         name: client
- *         schema:
- *           type: string
- *         description: Filtrar por ID de cliente
- *       - in: query
- *         name: name
- *         schema:
- *           type: string
- *         description: Filtrar por nombre del proyecto
- *       - in: query
- *         name: active
- *         schema:
- *           type: boolean
- *         description: Filtrar por estado activo
- *       - in: query
- *         name: sort
- *         schema:
- *           type: string
- *           default: "(-)createdAt"
- *         description: Campo para ordenar los resultados
- *     responses:
- *       200:
- *         description: Lista de proyectos archivados obtenida correctamente
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 projects:
- *                   type: array
- *                   items:
- *                     type: object
- *                     description: Datos completos del proyecto (modelo Project)
- *                 totalPages:
- *                   type: integer
- *                 totalItem:
- *                   type: integer
- *                 currentPage:
- *                   type: integer
- *       500:
- *         description: Error interno del servidor al obtener los proyectos archivados
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- */
-router.get('/archived', ...protectMiddleware, getArchivedProject)
+
 
 /**
  * @openapi

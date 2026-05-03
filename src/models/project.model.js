@@ -29,10 +29,9 @@ const projectSchema = new mongoose.Schema(
             trim: true,
             required: true
         },
-        // Código interno único
+        // Código interno único por empresa
         projectCode: {
             type: String,
-            unique: true,
             trim: true,
             required: true
         },
@@ -67,6 +66,9 @@ projectSchema.set('toJSON', { virtuals: true });
 projectSchema.set('toObject', { virtuals: true });
 
 projectSchema.plugin(softDeletePlugin);
+
+// Índice compuesto: el projectCode solo es único dentro de la misma empresa
+projectSchema.index({ projectCode: 1, company: 1 }, { unique: true });
 
 const Project = mongoose.model('Project', projectSchema)
 

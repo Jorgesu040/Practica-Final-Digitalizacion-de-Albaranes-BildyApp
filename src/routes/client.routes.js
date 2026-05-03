@@ -189,6 +189,67 @@ router.get('/', validate(getClientsSchema) ,...protectMiddleware, getClients)
 
 /**
  * @openapi
+ * /api/client/archived:
+ *   get:
+ *     summary: Listar clientes archivados
+ *     description: Obtiene la lista de clientes archivados (soft deleted) asociados a la compañía del usuario.
+ *     tags:
+ *       - Clients
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Número de página
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Cantidad de clientes por página
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           default: '(-)createdAt'
+ *         description: Criterio de ordenación
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *         description: Filtrar por coincidencia en el nombre
+ *     responses:
+ *       200:
+ *         description: Lista de clientes archivados obtenida correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 clients:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                 totalPages:
+ *                   type: integer
+ *                 totalItem:
+ *                   type: integer
+ *                 currentPage:
+ *                   type: integer
+ *       500:
+ *         description: Error interno al obtener los clientes archivados
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/archived', ...protectMiddleware, getArchivedClients)
+
+/**
+ * @openapi
  * /api/client/{id}:
  *   get:
  *     summary: Obtener un cliente por ID
@@ -281,66 +342,7 @@ router.get('/:id', validate(paramsIdSchema), ...protectMiddleware, getClientById
 router.delete('/:id', validate(deleteClientSchema), ...protectMiddleware, deleteClient)
 
 
-/**
- * @openapi
- * /api/client/archived:
- *   get:
- *     summary: Listar clientes archivados
- *     description: Obtiene la lista de clientes archivados (soft deleted) asociados a la compañía del usuario.
- *     tags:
- *       - Clients
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema:
- *           type: integer
- *           default: 1
- *         description: Número de página
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           default: 10
- *         description: Cantidad de clientes por página
- *       - in: query
- *         name: sort
- *         schema:
- *           type: string
- *           default: '(-)createdAt'
- *         description: Criterio de ordenación
- *       - in: query
- *         name: name
- *         schema:
- *           type: string
- *         description: Filtrar por coincidencia en el nombre
- *     responses:
- *       200:
- *         description: Lista de clientes archivados obtenida correctamente
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 clients:
- *                   type: array
- *                   items:
- *                     type: object
- *                 totalPages:
- *                   type: integer
- *                 totalItem:
- *                   type: integer
- *                 currentPage:
- *                   type: integer
- *       500:
- *         description: Error interno al obtener los clientes archivados
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- */
-router.get('/archived', ...protectMiddleware, getArchivedClients)
+
 
 
 /**

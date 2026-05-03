@@ -4,7 +4,7 @@ import RefreshToken from "../models/refreshToken.model.js"
 
 import {
     generateAccessToken,
-    generatRefreshToken,
+    generateRefreshToken,
     getRefreshTokenExpiry
 } from "../utils/handleJwt.js"
 import {
@@ -85,7 +85,7 @@ export const registerUser = async (req, res) => {
     const dataUser = await User.create(body)
 
     const accessToken = generateAccessToken(dataUser)
-    const refreshToken = generatRefreshToken(dataUser)
+    const refreshToken = generateRefreshToken(dataUser)
 
     // Guardamos el Refresh Token en la base de datos
     await RefreshToken.create({
@@ -179,7 +179,7 @@ export const loginUser = async (req, res) => {
     }
 
     const accessToken = generateAccessToken(user)
-    const refreshToken = generatRefreshToken(user)
+    const refreshToken = generateRefreshToken(user)
 
     await RefreshToken.create({
         userRef: user._id,

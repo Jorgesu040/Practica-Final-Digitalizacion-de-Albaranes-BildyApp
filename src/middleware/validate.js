@@ -16,7 +16,16 @@ export const validate = (schema) => async (req, res, next) => {
     // Usamos 'if' porque si tu esquema solo valida 'body', Zod eliminará 'query' y 'params' 
     // del objeto validatedData. Si no usamos 'if', sobrescribiríamos req.query con 'undefined'.
     if (validatedData.body) req.body = validatedData.body;
-    if (validatedData.query) req.query = validatedData.query;
+    // Express 5 hace req.query getter-only, defineProperty para poder
+    // reasignar el objeto ya transformado por Zod (coerce.number, coerce.date, stringbool, etc.)
+    if (validatedData.query) {
+      Object.defineProperty(req, 'query', {
+        value: validatedData.query,
+        writable: true,
+        configurable: true,
+        enumerable: true
+      });
+    }
     if (validatedData.params) req.params = validatedData.params;
 
     next();

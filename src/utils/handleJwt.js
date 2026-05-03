@@ -18,7 +18,7 @@ export const generateAccessToken = (user) => {
     return jwt.sign(payload, JWT_SECRET, options)
 }
 
-export const generatRefreshToken = () => {
+export const generateRefreshToken = () => {
     return crypto.randomBytes(64).toString('hex')
 }
 export const getRefreshTokenExpiry = () => {
