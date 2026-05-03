@@ -41,6 +41,13 @@ app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 app.use(mongoSanitizeExpress5)
 
+// Logging con morgan-body (solo errores, sin colores, y enviando a Slack)
+morganBody(app, {
+    noColors: true,
+    skip: (req, res) => res.statusCode < 400, // Solo errores
+    stream: loggerStream
+});
+
 // Swagger UI
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs));
 

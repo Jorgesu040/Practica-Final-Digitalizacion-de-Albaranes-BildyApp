@@ -121,6 +121,15 @@ export const errorHandler = (err, req, res, next) => {
     });
   }
   
+  // Error de Gmail SMTP: Límite de destinatarios excedido
+  if (err.responseCode === 454 || (err.message?.includes('454 4.7.0') || err.message?.includes('Too many recipients'))) {
+    return res.status(429).json({
+      error: true,
+      message: 'Límite de envío de correos excedido (Gmail). Por favor, espera a que se reinicie el cupo.',
+      code: 'EMAIL_QUOTA_EXCEEDED'
+    });
+  }
+
   // Error no controlado
   const isProduction = process.env.NODE_ENV === 'production';
   res.status(500).json({

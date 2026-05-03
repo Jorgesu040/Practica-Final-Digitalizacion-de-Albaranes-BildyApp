@@ -4,7 +4,6 @@ class NotificationService extends EventEmitter {}
 
 const notificationEmitter = new NotificationService();
 
-// Listener básico para registrar logs en consola (Requisito T2 de la práctica)
 notificationEmitter.on('user:registered', (payload) => {
     console.log(`[EVENT] user:registered -> email: ${payload.email}`);
 });

@@ -39,4 +39,8 @@ export class AppError extends Error {
     static internal(message = 'Error interno del servidor', code = 'INTERNAL_ERROR') {
         return new AppError(message, 500, code);
     }
+
+    static email(message = 'Error al enviar el correo', code = 'EMAIL_ERROR') {
+        return new AppError(message, 502, code); // 502 Bad Gateway es común para errores de servicios externos
+    }
 }
