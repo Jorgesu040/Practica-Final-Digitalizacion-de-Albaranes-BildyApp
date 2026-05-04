@@ -8,8 +8,12 @@ import routes from './routes/index.js'
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpecs from './docs/swagger.js';
+import { createServer } from 'http';
+import { configureSocket } from './config/socket.js';
 
 const app = express();
+const httpServer = createServer(app);
+const io = configureSocket(httpServer);
 
 const apiRateLimit = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -86,9 +90,11 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
 
+let server;
+
 const startServer = async () => {
     await dbConnect();
-    app.listen(PORT, () => {
+    server = httpServer.listen(PORT, () => {
         console.log(`Servidor lanzado correctamente sobre el puerto ${PORT}`)
     })
 }

@@ -44,6 +44,10 @@ export const createDeliveryNote = async (req, res) => {
     }
 
     const deliveryNote = await DeliveryNote.create(deliveryNoteData)
+
+    // Emitir evento Socket.IO abstraído
+    notifyNewDeliveryNote(companyData, deliveryNote);
+
     res.status(201).json({
         message: "Albarán creado correctamente",
         deliveryNote
@@ -118,6 +122,8 @@ export const getDeliveryNotePDF = async (req, res) => {
         }
         Readable.fromWeb(pdfStream.body).pipe(res);
     } else {
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", "inline");
         // Si no existe el pdf, lo generamos y lo enviámos al cliente
         generatePDFStream(deliveryNote, res);
     }
@@ -171,6 +177,9 @@ export const signDeliveryNote = async (req, res) => {
         deliveryNote.signedAt = new Date();
 
         await deliveryNote.save();
+
+        // Emitir evento Socket.IO abstraído
+        notifySignedDeliveryNote(user.company, deliveryNote);
 
         res.status(200).json({
             message: "Albarán firmado correctamente",

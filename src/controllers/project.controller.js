@@ -2,6 +2,7 @@ import Client from "../models/client.model.js";
 import Project from "../models/project.model.js";
 import {AppError} from "../utils/AppError.js";
 import {buildProjectQuery} from "../utils/queryHelpers.js";
+import { notifyNewProject } from "../services/socket.service.js";
 
 
 export const createProject = async (req, res) => {
@@ -37,6 +38,9 @@ export const createProject = async (req, res) => {
     if (address) projectData.address = address;
 
     const dataProject = await Project.create(projectData)
+
+    // Emitir evento Socket.IO abstraído
+    notifyNewProject(user.company, dataProject);
 
     res.status(201).json({
         message: "Proyecto creado correctamente",

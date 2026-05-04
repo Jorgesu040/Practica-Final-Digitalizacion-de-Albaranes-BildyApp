@@ -1,6 +1,7 @@
 import Client from '../models/client.model.js';
 import {AppError} from "../utils/AppError.js";
 import {buildClientQuery} from "../utils/queryHelpers.js";
+import { notifyNewClient } from "../services/socket.service.js";
 
 export const createClient = async (req, res) => {
     const {name, cif, email, phone, address} = req.body
@@ -28,6 +29,10 @@ export const createClient = async (req, res) => {
     if (address) clientData.address = address;
 
     const dataClient = await Client.create(clientData);
+
+    // Emitir evento Socket.IO abstraído
+    notifyNewClient(user.company, dataClient);
+
     res.status(201).json({
         message: "Cliente creado correctamente",
         client: dataClient
