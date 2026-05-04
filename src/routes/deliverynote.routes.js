@@ -2,12 +2,13 @@ import {Router} from "express";
 import authMiddleware from "../middleware/auth.middleware.js";
 import checkVerified from "../middleware/verified.middleware.js";
 import hasCompany from "../middleware/onboarding.middleware.js";
-import {validate} from "../middleware/validate.js";
+import {validate, validateFile} from "../middleware/validate.js";
 import {memoryPhotoUploadMiddleware} from "../middleware/upload.js";
 
 import {
     createDeliveryNoteSchema,
     getDeliveryNotesSchema,
+    signatureFileSchema
 } from "../validators/deliverynote.validator.js";
 
 import {
@@ -310,7 +311,7 @@ router.get('/pdf/:id', validate(paramsIdSchema), ...protectMiddleware, getDelive
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.patch('/:id/sign', validate(paramsIdSchema), ...protectMiddleware, memoryPhotoUploadMiddleware.single('signatureImg'), signDeliveryNote);
+router.patch('/:id/sign', validate(paramsIdSchema), ...protectMiddleware, memoryPhotoUploadMiddleware.single('signatureImg'), validateFile(signatureFileSchema), signDeliveryNote);
 
 /**
  * @openapi

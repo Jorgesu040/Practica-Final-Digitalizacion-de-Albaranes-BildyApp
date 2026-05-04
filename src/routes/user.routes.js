@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { validate, validateFile } from '../middleware/validate.js';
 import authMiddleware from '../middleware/auth.middleware.js';
-import localPhotoUploadMiddleware from '../middleware/upload.js';
+import { memoryPhotoUploadMiddleware } from '../middleware/upload.js';
 import {
     registerSchema,
     emailValidationSchema,
@@ -296,7 +296,7 @@ router.patch('/company', validate(companyDataSchema), authMiddleware, checkVerif
  * /api/user/logo:
  *   patch:
  *     summary: Subir logo de la empresa
- *     description: Requiere token JWT y usuario verificado. Utiliza multer para la subida local de un archivo de imagen (máximo 5MB). El archivo se almacena en la ruta `uploads/` y se guarda la referencia en el campo `logo` de la compañía del usuario.
+ *     description: Requiere token JWT y usuario verificado. Utiliza multer en memoria para la subida de un archivo de imagen (máximo 5MB) a Cloudinary. Se guarda la URL en el campo `logo` y el ID en `logoPublicId` de la compañía del usuario.
  *     tags: [Users]
  *     security:
  *       - bearerAuth: []
@@ -341,7 +341,7 @@ router.patch('/company', validate(companyDataSchema), authMiddleware, checkVerif
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.patch('/logo', authMiddleware, checkVerified, localPhotoUploadMiddleware.single('logo'), validateFile(imageFileSchema), uploadCompanyLogo)
+router.patch('/logo', authMiddleware, checkVerified, memoryPhotoUploadMiddleware.single('logo'), validateFile(imageFileSchema), uploadCompanyLogo)
 
 /**
  * @openapi

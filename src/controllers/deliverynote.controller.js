@@ -4,8 +4,10 @@ import {AppError} from "../utils/AppError.js";
 import {buildDeliveryNoteQuery} from "../utils/queryHelpers.js";
 import cloudinaryService from "../services/cloudinary.service.js";
 import {generatePDFStream} from "../services/pdf.service.js";
+import imageService from "../services/image.service.js";
 
 import {Readable} from 'node:stream';
+import { notifyNewDeliveryNote, notifySignedDeliveryNote } from "../services/socket.service.js";
 
 
 export const createDeliveryNote = async (req, res) => {
@@ -135,6 +137,8 @@ export const signDeliveryNote = async (req, res) => {
     const user = req.user
     const signatureImg = req.file;
 
+    let cloudinaryPDFResult, cloudinaryImageResult;
+
     try {
 
         const deliveryNote = await DeliveryNote.findOne({
@@ -157,13 +161,15 @@ export const signDeliveryNote = async (req, res) => {
             throw AppError.unauthorized('No tienes permisos para firmar este albarán', 'UNAUTHORIZED');
         }
 
+        const { webpBuffer, pngBuffer } = await imageService.processSignature(signatureImg.buffer);
+
         const { uploadStream, uploadPromise } = cloudinaryService.getUploadStream({ folder: 'albaranes' });
 
-        generatePDFStream(deliveryNote, uploadStream , signatureImg.buffer);
+        generatePDFStream(deliveryNote, uploadStream , pngBuffer);
 
-        const imageUploadPromise = cloudinaryService.uploadImage(signatureImg.buffer, { folder: 'signatures' });
+        const imageUploadPromise = cloudinaryService.uploadImage(webpBuffer, { folder: 'signatures' });
 
-        const [cloudinaryPDFResult, cloudinaryImageResult] = await Promise.all([
+        [cloudinaryPDFResult, cloudinaryImageResult] = await Promise.all([
             uploadPromise,
             imageUploadPromise
         ]);
@@ -186,10 +192,16 @@ export const signDeliveryNote = async (req, res) => {
             deliveryNote
         });
     } catch (err) {
-        // TODO: ver si el erro es de subida o no, si no es de subida, volver a lanzarlo
-        // TODO: Si el error ocurre después de subir la imagen o el pdf a Cloudinary, habría que eliminar esos recursos para no dejar archivos huérfanos
-        console.log(err)
-        throw AppError.internal('ERR_SIGNING_DELIVERY_NOTE', 'ERR_SIGNING_DELIVERY_NOTE')
+        if (cloudinaryPDFResult || cloudinaryImageResult) {
+            if (cloudinaryPDFResult) await cloudinaryService.delete(cloudinaryPDFResult.public_id, 'image');
+            if (cloudinaryImageResult) await cloudinaryService.delete(cloudinaryImageResult.public_id, 'image');
+        }
+
+        if (err.isOperational) {
+            throw err;
+        }
+        console.error('Error in signDeliveryNote:', err);
+        throw AppError.internal('ERR_SIGNING_DELIVERY_NOTE', 'ERR_SIGNING_DELIVERY_NOTE');
     }
 }
 

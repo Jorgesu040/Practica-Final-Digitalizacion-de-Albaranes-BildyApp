@@ -40,6 +40,10 @@ const companySchema = new mongoose.Schema(
             type: String,
             default: ''
         },
+        logoPublicId: {
+            type: String,
+            trim: true
+        },
         isFreelance: {
             type: Boolean,
             default: false

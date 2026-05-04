@@ -16,8 +16,9 @@ import {
 import { compare, encrypt } from "../utils/handlePassword.js"
 import { AppError } from "../utils/AppError.js"
 import notificationEmitter from "../services/notification.service.js"
-import fs from 'node:fs/promises';
-import path from 'node:path';
+import mailService from "../services/mail.service.js"
+import cloudinaryService from "../services/cloudinary.service.js";
+import imageService from "../services/image.service.js";
 
 
 // POST /api/user/register
@@ -112,6 +113,17 @@ export const registerUser = async (req, res) => {
         responseData.verificationCode = verificationCode
     }
 
+    // Enviar email de bienvenida con código de verificación
+    try {
+        await mailService.sendEmail(
+            dataUser.email,
+            'Bienvenido a BildyApp - Verifica tu cuenta',
+            `Tu código de verificación es: ${verificationCode}. Úsalo para activar tu cuenta.`
+        );
+    } catch (error) {
+        throw AppError.email('No se pudo enviar el correo de verificación. Por favor, contacta con soporte.', 'REGISTRATION_EMAIL_FAILED');
+    }
+
     notificationEmitter.emit('user:registered', {
         id: dataUser._id,
         email: dataUser.email
@@ -189,6 +201,17 @@ export const loginUser = async (req, res) => {
     })
 
     user.set('password', undefined, { strict: false })
+
+    // Enviar notificación de inicio de sesión por correo (No bloqueante)
+    try {
+        await mailService.sendEmail(
+            user.email,
+            'Nuevo inicio de sesión en BildyApp',
+            `Hola, has iniciado sesión en BildyApp desde la IP: ${req.ip}. Si no has sido tú, cambia tu contraseña inmediatamente.`
+        );
+    } catch (error) {
+        console.error('Non-blocking email error (Login):', error.message);
+    }
 
     const responseData = {
         token: accessToken,
@@ -314,49 +337,51 @@ export const uploadCompanyLogo = async (req, res) => {
         throw AppError.badRequest('NO_FILE_UPLOADED', 'NO_FILE_UPLOADED')
     }
 
+    let cloudinaryImageResult;
+
     try {
         const retrievedUser = await User.findById(user._id)
 
         if (!retrievedUser?.company) {
-            // Si hay un error, borramos el archivo que Multer acaba de subir para no dejar basura
-            await fs.unlink(req.file.path).catch(console.error);
-
-            // El usuario debe tener una compañía antes de poder subirle un logo
             throw AppError.notFound('COMPANY_NOT_FOUND', 'COMPANY_NOT_FOUND')
         }
 
-        // Comprobar y borrar el logo anterior si existiera
         const company = await Company.findById(retrievedUser.company);
         if (!company) {
-            await fs.unlink(req.file.path).catch(() => { });
             throw AppError.notFound('COMPANY_NOT_FOUND', 'COMPANY_NOT_FOUND')
         }
 
-        if (company.logo) {
-            // logoPath guardado es '/uploads/filename.ext', hay que sacar la ruta local
-            const oldFilename = path.basename(company.logo);
-            const oldFilePath = path.join(path.dirname(req.file.path), oldFilename);
-            await fs.unlink(oldFilePath).catch(() => { }); // Ignoramos si el archivo viejo ya no existe
-        }
+        // Optimizamos la imagen a WebP antes de subirla
+        const optimizedBuffer = await imageService.optimizeToWebp(req.file.buffer);
 
-        // Multer dejó los metadatos en req.file
-        // Guardamos la ruta estática o URL pública en el campo logo del modelo Company existente
-        const logoPath = `/uploads/${req.file.filename}`;
+        // Subimos a Cloudinary la nueva imagen optimizada
+        cloudinaryImageResult = await cloudinaryService.uploadImage(optimizedBuffer, { folder: 'logos' });
+
+        // Si existía un logo anterior en Cloudinary, lo borramos
+        if (company.logoPublicId) {
+            await cloudinaryService.delete(company.logoPublicId, 'image').catch(() => { }); // Ignoramos si el archivo viejo no existe o falla
+        }
 
         const updatedCompany = await Company.findByIdAndUpdate(
             retrievedUser.company,
-            { logo: logoPath },
+            { 
+                logo: cloudinaryImageResult.secure_url,
+                logoPublicId: cloudinaryImageResult.public_id
+            },
             { returnDocument: 'after' }
         )
 
         res.status(200).json({
-            message: `Logo subido correctamente en http://${req.headers.host}${logoPath}`,
+            message: `Logo subido correctamente en ${cloudinaryImageResult.secure_url}`,
             company: updatedCompany
         })
     } catch (err) {
-        // En caso de fallo crítico en BBDD, limpiamos el archivo recién subido
-        if (req.file) {
-            await fs.unlink(req.file.path).catch(() => { });
+        // En caso de fallo, limpiamos el archivo recién subido
+        if (cloudinaryImageResult) {
+            await cloudinaryService.delete(cloudinaryImageResult.public_id, 'image').catch(() => { });
+        }
+        if (err.isOperational) {
+            throw err;
         }
         console.log(err)
         throw AppError.internal('ERR_UPLOADING_LOGO', 'ERR_UPLOADING_LOGO')
@@ -523,6 +548,17 @@ export const inviteUser = async (req, res) => {
         guestEmail: guestUser.email,
         companyId: retrievedAdmin.company
     });
+
+    // Enviar email de invitación
+    try {
+        await mailService.sendEmail(
+            guestUser.email,
+            'Has sido invitado a BildyApp',
+            `Has sido invitado a unirte a la empresa en BildyApp. Tu código de verificación es: ${verificationCode}. Usa la contraseña proporcionada por tu administrador para entrar.`
+        );
+    } catch (error) {
+        throw AppError.email('No se pudo enviar el correo de invitación.', 'INVITATION_EMAIL_FAILED');
+    }
 
     // 7. Retiramos la contraseña antes de mandarlo en la respuesta
     const inviteVerificationCode = guestUser.verificationCode;
