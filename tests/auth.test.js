@@ -233,13 +233,7 @@ describe('Auth Controller (User Endpoints)', () => {
                         name: 'Juan',
                         lastName: 'Pérez',
                         nif: '12345678Z',
-                        address: {
-                            street: 'Calle Principal',
-                            number: '1',
-                            postal: '28001',
-                            city: 'Madrid',
-                            province: 'Madrid'
-                        }
+                        address: dummyAddress
                     });
 
                 expect(res.statusCode).toBe(200);
@@ -257,13 +251,7 @@ describe('Auth Controller (User Endpoints)', () => {
                         name: 'Juan',
                         lastName: 'Pérez',
                         nif: '12345678Z',
-                        address: {
-                            street: 'Calle Principal',
-                            number: '1',
-                            postal: '28001',
-                            city: 'Madrid',
-                            province: 'Madrid'
-                        }
+                        address: dummyAddress
                     });
 
                 expect(res.statusCode).toBe(403);
@@ -277,13 +265,7 @@ describe('Auth Controller (User Endpoints)', () => {
                         name: 'Juan',
                         lastName: 'Pérez',
                         nif: '123',
-                        address: {
-                            street: 'Calle Principal',
-                            number: '1',
-                            postal: '28001',
-                            city: 'Madrid',
-                            province: 'Madrid'
-                        }
+                        address: dummyAddress
                     });
 
                 expect(res.statusCode).toBe(400);
@@ -292,7 +274,7 @@ describe('Auth Controller (User Endpoints)', () => {
     });
 
     describe('5. Onboarding de Empresa (PATCH /api/user/company)', () => {
-        let verifiedToken, unverifiedToken, userWithoutNifToken;
+        let verifiedToken, userWithoutNifToken;
 
         beforeEach(async () => {
             const verifiedRes = await request(app)
@@ -307,13 +289,7 @@ describe('Auth Controller (User Endpoints)', () => {
                 nif: '12345678Z', 
                 name: 'Laura',
                 lastName: 'Gómez',
-                address: {
-                    street: 'Calle Falsa',
-                    number: '123',
-                    postal: '28001',
-                    city: 'Madrid',
-                    province: 'Madrid'
-                }
+                address: dummyAddress
             });
 
             const userWithoutNifRes = await request(app)
@@ -333,13 +309,7 @@ describe('Auth Controller (User Endpoints)', () => {
                         isFreelance: false,
                         name: 'Empresa S.L.',
                         cif: 'B12345674',
-                        address: {
-                            street: 'Calle Empresa',
-                            number: '2',
-                            postal: '28002',
-                            city: 'Madrid',
-                            province: 'Madrid'
-                        }
+                        address: dummyAddress
                     });
 
                 expect(res.statusCode).toBe(200);
@@ -382,13 +352,7 @@ describe('Auth Controller (User Endpoints)', () => {
                         isFreelance: false,
                         name: 'Empresa S.L.',
                         cif: 'B12345674',
-                        address: {
-                            street: 'Calle Empresa',
-                            number: '2',
-                            postal: '28002',
-                            city: 'Madrid',
-                            province: 'Madrid'
-                        }
+                        address: dummyAddress
                     });
 
                 const res = await request(app)
@@ -398,13 +362,7 @@ describe('Auth Controller (User Endpoints)', () => {
                         isFreelance: false,
                         name: 'Empresa 2 S.L.',
                         cif: 'B12345674',
-                        address: {
-                            street: 'Calle Empresa',
-                            number: '2',
-                            postal: '28002',
-                            city: 'Madrid',
-                            province: 'Madrid'
-                        }
+                        address: dummyAddress   
                     });
 
                 expect(res.statusCode).toBe(409);

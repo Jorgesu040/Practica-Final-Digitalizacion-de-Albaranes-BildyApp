@@ -10,8 +10,8 @@ import {
     createTestDeliveryNoteHours,
     setupUserWithRole
 } from './helpers.js';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import DeliveryNote from '../src/models/deliveryNote.model.js';
 import { jest } from '@jest/globals';
 import mailService from '../src/services/mail.service.js';
@@ -243,11 +243,11 @@ describe('Delivery Note Endpoints', () => {
     });
 
     describe('2. Listado y Filtrado (GET /api/deliverynote)', () => {
-        let dnMaterial, dnHours;
+        let dnMaterial;
 
         beforeEach(async () => {
             dnMaterial = await createTestDeliveryNoteMaterial(testUser._id, testCompany._id, testClient._id, testProject._id);
-            dnHours = await createTestDeliveryNoteHours(testUser._id, testCompany._id, testClient._id, testProject._id, {
+            await createTestDeliveryNoteHours(testUser._id, testCompany._id, testClient._id, testProject._id, {
                 workDate: new Date(Date.now() - 86400000) // Ayer
             });
             await createTestDeliveryNoteMaterial(testUser._id, testCompany._id, testClient._id, testProject._id, { signed: true });
