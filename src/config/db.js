@@ -33,19 +33,6 @@ mongoose.connection.on('error', (err) => {
 });
 
 
-process.on('SIGINT', async () => {
-    await mongoose.connection.close();
-    console.log('[*] Cerrada conexion a BD y apagando');
-    process.exit(0);
-})
-
-process.on('SIGTERM', async () => {
-    await mongoose.connection.close();
-    console.log('[*] Cerrada conexion a BD y apagando');
-    process.exit(0);
-})
-
-
 export default dbConnect;
 
 
