@@ -163,6 +163,13 @@ export const signDeliveryNote = async (req, res) => {
 
         const { webpBuffer, pngBuffer } = await imageService.processSignature(signatureImg.buffer);
 
+        // Poblamos todos los datos necesarios para que el PDF no salga vacío (user, company, client, project)
+        await deliveryNote.populate('user company client project');
+
+        // Actualizamos estado para la generación del PDF
+        deliveryNote.signed = true;
+        deliveryNote.signedAt = new Date();
+
         const { uploadStream, uploadPromise } = cloudinaryService.getUploadStream({ folder: 'albaranes' });
 
         generatePDFStream(deliveryNote, uploadStream , pngBuffer);
@@ -179,8 +186,6 @@ export const signDeliveryNote = async (req, res) => {
 
         deliveryNote.signatureUrl = cloudinaryImageResult.secure_url;
         deliveryNote.signaturePublicId = cloudinaryImageResult.public_id;
-        deliveryNote.signed = true;
-        deliveryNote.signedAt = new Date();
 
         await deliveryNote.save();
 

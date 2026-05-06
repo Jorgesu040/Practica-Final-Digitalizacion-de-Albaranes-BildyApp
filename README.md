@@ -1,8 +1,7 @@
-# Practica Intermedia - Gestion de Usuarios - BildyApp
+# Práctica Final - Digitalización de Albaranes - BildyApp
 
-Backend REST de BildyApp para la practica intermedia de Programacion Web 2.
-Implementa el modulo completo de usuarios con registro, autenticacion, onboarding,
-verificacion de email, gestion de sesiones, invitaciones y borrado soft/hard.
+Backend REST de BildyApp para la práctica final de Programación Web 2.
+Extiende la práctica intermedia implementando la gestión completa de clientes, proyectos y albaranes, incluyendo subida de firmas, generación de PDFs y notificaciones en tiempo real mediante WebSockets.
 
 ## Stack
 
@@ -11,14 +10,18 @@ verificacion de email, gestion de sesiones, invitaciones y borrado soft/hard.
 - MongoDB Atlas + Mongoose
 - Zod
 - JWT + bcryptjs
-- Multer
+- Multer + Cloudinary (Almacenamiento de firmas)
+- PDFKit (Generación de albaranes)
+- Socket.IO (Notificaciones en tiempo real)
+- Jest + Supertest (Testing)
 
 ## Requisitos
 
 - Node.js 22 o superior
 - Acceso a una base de datos MongoDB Atlas
+- Credenciales de Cloudinary
 
-## Instalacion
+## Instalación
 
 ```bash
 npm install
@@ -30,15 +33,18 @@ Crea un archivo `.env` a partir de `.env.example`.
 
 Variables usadas por la API:
 
-- `NODE_ENV` (ejemplo: `development`)
+- `NODE_ENV` (ejemplo: `development`, `test`)
 - `PORT` (por defecto `3000`)
 - `PUBLIC_URL` (opcional)
 - `DB_URI`
 - `JWT_SECRET`
 - `JWT_EXPIRES_IN` (por defecto `15m`)
 - `JWT_REFRESH_TOKEN_EXPIRES_IN` (por defecto `7` dias)
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
 
-## Ejecucion
+## Ejecución
 
 Desarrollo:
 
@@ -46,162 +52,125 @@ Desarrollo:
 npm run dev
 ```
 
-Produccion:
+Producción:
 
 ```bash
 npm start
 ```
 
-Health check:
+Testing (con mongodb-memory-server):
 
-- `GET /health`
+```bash
+npm test
+```
 
 ## Seguridad y middleware
 
 - `helmet` para cabeceras de seguridad
 - `express-rate-limit` en `/api`
-- `express-mongo-sanitize` contra inyeccion NoSQL
-- Middleware de auth JWT
+- `express-mongo-sanitize` contra inyección NoSQL
+- Middleware de auth JWT global y para Sockets
 - Middleware de roles (`admin`, `guest`)
 - Middleware de estado verificado en rutas sensibles
 
-## Flujos clave
+## Flujos clave y Funcionalidades (Práctica Final)
 
-### Registro y verificacion
+### Gestión de Entidades
 
-1. `POST /api/user/register` crea usuario `pending`, genera `verificationCode`, devuelve:
-   - `token`
-   - `refreshToken`
-   - `user` con `email`, `status`, `role`
-2. `PUT /api/user/validation` valida `code` y cambia `status` a `verified`.
+- **Clientes (`/api/client`)**: Creación, edición, listado paginado y borrado de clientes asociados a la compañía del usuario autenticado.
+- **Proyectos (`/api/project`)**: Gestión de proyectos asociados a clientes. Se valida que el `projectCode` sea único dentro de la misma compañía.
+- **Albaranes (`/api/deliverynote`)**: Registro de albaranes con formato dinámico ("horas" o "material").
 
-Nota:
+### Firmas y Generación de PDF
 
-- En `NODE_ENV=development`, las respuestas de registro/invitacion pueden incluir el codigo de verificacion para pruebas.
+- Existe un endpoint específico (`PUT /api/deliverynote/:id/sign`) que permite firmar un albarán subiendo una imagen mediante `multipart/form-data`.
+- Las firmas se suben a **Cloudinary**.
+- Una vez firmado, el albarán no puede volver a editarse ni borrarse, y se genera un documento **PDF** (usando `pdfkit`) que queda almacenado de forma permanente.
+- Los PDFs pueden descargarse a través del endpoint `GET /api/deliverynote/:id/pdf`.
 
-### Invitacion
+### WebSockets (Tiempo Real)
 
-- `POST /api/user/invite` requiere usuario autenticado, verificado y con rol `admin`.
-- Crea usuario `guest` en la misma `company` del admin que invita.
-- El invitado queda `pending` hasta validar email.
+- Conexión mediante **Socket.IO** protegida por token JWT.
+- Los clientes autenticados se unen automáticamente a una *room* aislada, cuyo identificador es el ID de su compañía.
+- El servidor emite notificaciones a los integrantes de la *room* cuando ocurren eventos relevantes:
+  - `client:new`
+  - `project:new`
+  - `deliverynote:new`
+  - `deliverynote:signed`
 
-### Sesiones
+### Borrado Lógico (Soft Delete)
 
-- `POST /api/user/refresh` recibe `refreshToken` y devuelve un nuevo access token.
-- `POST /api/user/logout` realiza logout global del usuario autenticado:
-  invalida todos sus refresh tokens.
-
-## Politica de acceso por estado de usuario
-
-- Rutas que exigen usuario verificado:
-  - `PUT /api/user/register` (onboarding personal)
-  - `PATCH /api/user/company`
-  - `PATCH /api/user/logo`
-  - `GET /api/user`
-  - `POST /api/user/invite`
-- Rutas permitidas para `pending` y `verified`:
-  - `PUT /api/user/validation`
-  - `POST /api/user/logout`
-  - `PUT /api/user/password`
-  - `DELETE /api/user`
+- Implementado a través de un plugin personalizado de Mongoose para Clientes y Proyectos.
+- Los elementos con soft delete activado (con `?soft=true` en el `DELETE`) no aparecen en las consultas normales.
+- Pueden recuperarse usando endpoints específicos (`/archived` y `/restore`).
 
 ## Endpoints
 
-Base URL: `/api/user`
+Además de los endpoints heredados de `/api/user`, la API expone:
 
-- `POST /register`
-  - Body: `{ email, password }`
-  - Respuesta: `token`, `refreshToken`, `user { email, status, role }`
+**Clientes (`/api/client`)**
 
-- `PUT /validation`
-  - Requiere JWT
-  - Body: `{ code }`
+- `POST /` - Crear cliente
+- `GET /` - Listar clientes (paginación, filtros `name`, `cif`, `address.city`)
+- `GET /archived` - Listar clientes archivados (soft delete)
+- `GET /:id` - Obtener cliente
+- `PUT /:id` - Modificar cliente
+- `DELETE /:id?soft=true|false` - Borrado de cliente (por defecto `false` = hard delete)
+- `PATCH /:id/restore` - Restaurar cliente archivado
 
-- `POST /login`
-  - Body: `{ email, password }`
-  - Respuesta: `token`, `refreshToken`, `user { email, status, role, company }`
+**Proyectos (`/api/project`)**
 
-- `PUT /register` (onboarding personal)
-  - Requiere JWT + usuario verificado
-  - Body: `{ name, lastName, nif, address }`
+- `POST /` - Crear proyecto
+- `GET /` - Listar proyectos (paginación, filtros)
+- `GET /archived` - Listar proyectos archivados
+- `GET /:id` - Obtener proyecto
+- `PUT /:id` - Modificar proyecto
+- `DELETE /:id?soft=true|false` - Borrar proyecto
+- `PATCH /:id/restore` - Restaurar proyecto
 
-- `PATCH /company` (onboarding de compania)
-  - Requiere JWT + usuario verificado
-  - Body para empresa: `{ isFreelance: false, cif, name, address }`
-  - Body para autonomo: `{ isFreelance: true }`
+**Albaranes (`/api/deliverynote`)**
 
-- `PATCH /logo`
-  - Requiere JWT + usuario verificado
-  - `multipart/form-data` con campo `logo`
-
-- `GET /`
-  - Requiere JWT + usuario verificado
-  - Devuelve `user` con `company` poblada
-
-- `POST /refresh`
-  - Body: `{ refreshToken }`
-  - Devuelve: `{ token }`
-
-- `POST /logout`
-  - Requiere JWT
-  - Body: `{ refreshToken }` (validado por contrato)
-  - Invalida globalmente todos los refresh tokens del usuario autenticado
-
-- `DELETE /?soft=true|false`
-  - Requiere JWT
-  - Soft delete con `?soft=true`, hard delete con `?soft=false` o sin query
-
-- `PUT /password`
-  - Requiere JWT
-  - Body: `{ currentPassword, newPassword }`
-
-- `POST /invite`
-  - Requiere JWT + usuario verificado + rol `admin`
-  - Body: `{ email, password, name, lastName, nif }`
+- `POST /` - Crear albarán (formato `material` o `hours`)
+- `GET /` - Listar albaranes
+- `GET /:id` - Obtener albarán
+- `PUT /:id/sign` - Firmar albarán (`multipart/form-data`, campo `signature`)
+- `GET /:id/pdf` - Descargar PDF generado del albarán
+- `DELETE /:id` - Borrar albarán (solo el creador o un admin)
 
 ## Estructura de proyecto
 
+La arquitectura del proyecto está organizada de la siguiente manera:
+
 ```text
-Practica-Intermedia-Gestion-de-Usuarios-BildyApp/
+Practica-Final-Digitalizacion-de-Albaranes-BildyApp/
   src/
-    config/
-    controllers/
-    middleware/
-    models/
-    plugins/
-    routes/
-    services/
-    utils/
-    validators/
-    app.js
-  http/
-    01-flow-empresa-existente.http
-    02-flow-autonomo.http
-    03-flow-invitacion-admin.http
-    04-flow-errores-seguridad.http
-    05-flow-soft-delete-restore.http
-  uploads/
+    config/          # Configuración inicial (BD, Socket.IO, Cloudinary)
+    controllers/     # Lógica central para client, project, deliverynote, user
+    docs/            # Configuración Swagger UI
+    middleware/      # Autenticación JWT, auth Sockets, manejo de roles, Multer, AppError
+    models/          # Esquemas de Mongoose (address, client, company, deliveryNote, project, user)
+    plugins/         # Plugin Mongoose personalizado para el Soft Delete
+    routes/          # Definición de todos los endpoints de Express
+    services/        # Lógica de negocio (PDFKit, emisión de eventos Sockets, Cloudinary)
+    utils/           # Helpers compartidos, JWT sign/verify, parseo de consultas
+    validators/      # Esquemas de validación con Zod para payloads entrantes
+    app.js           # Inicialización de Express y servidor HTTP nativo
+  tests/             # Tests unitarios y de integración usando Jest + mongodb-memory-server
+  http/              # Archivos .http de prueba para la extensión REST Client
+  uploads/           # Carpeta para archivos temporales de Multer
   .env.example
   api.http
 ```
 
-## Eventos de dominio
-
-Se emiten eventos con `EventEmitter` durante el ciclo de vida del usuario:
-
-- `user:registered`
-- `user:verified`
-- `user:invited`
-- `user:deleted`
-
 ## Estado de entrega
 
-Proyecto alineado con la practica intermedia en:
+Proyecto alineado con la práctica final de Digitalización de Albaranes en:
 
 - ESM, Node 22+, async/await
-- MVC
-- Validacion Zod
-- JWT + refresh tokens + bcryptjs
-- Manejo de errores con AppError
-- Seguridad T6
-- Soft delete
+- Arquitectura MVC y abstracción en Servicios
+- Sockets protegidos y Rooms por Compañía
+- Generación de PDFs (PDFKit) y Cloud Storage (Cloudinary)
+- Subida de archivos con Multer
+- Validación robusta de datos con Zod
+- Gestión de Soft Delete y consultas paginadas
+- Testing implementado con base de datos en RAM (mongodb-memory-server)

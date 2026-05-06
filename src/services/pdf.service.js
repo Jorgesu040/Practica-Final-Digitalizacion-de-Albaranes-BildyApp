@@ -122,14 +122,5 @@ export const generatePDFStream = (deliveryNote, destinationStream, bufferedImage
         doc.fontSize(10).font('Helvetica').fillColor('gray').text('Pendiente de firma');
     }
 
-    // Pie de página global para todas las páginas
-    const pages = doc.bufferedPageRange();
-    for (let i = 0; i < pages.count; i++) {
-        doc.switchToPage(i);
-        doc.fontSize(8).fillColor('gray')
-            .text(`Página ${i + 1} de ${pages.count} — Documento generado el ${new Date().toLocaleDateString('es-ES')}`,
-                50, doc.page.height - 50, {align: 'center', width: 500});
-    }
-
     doc.end()
 }

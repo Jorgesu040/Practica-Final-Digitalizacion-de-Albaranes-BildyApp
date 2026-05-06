@@ -109,3 +109,42 @@ try {
     console.error('Error al iniciar el servidor:', err);
     process.exit(1);
 }
+
+const shutdown = async (signal) => {
+    console.log(`\n${signal} recibido. Cerrando servidor de forma ordenada...`);
+
+    if (server) {
+        server.close(async () => {
+            console.log('Servidor HTTP cerrado');
+
+            // Cerrar Socket.IO
+            if (io) {
+                io.close();
+                console.log('Socket.IO cerrado');
+            }
+
+            // Cerrar conexiones de BD
+            try {
+                await mongoose.connection.close();
+                console.log('MongoDB desconectado');
+            } catch (err) {
+                console.error('Error cerrando MongoDB:', err);
+            }
+
+            process.exit(0);
+        });
+
+        // Forzar cierre después de 10s
+        setTimeout(() => {
+            console.error('Forzando cierre por timeout (10s)');
+            process.exit(1);
+        }, 10000).unref();
+    } else {
+        process.exit(0);
+    }
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+export default app;

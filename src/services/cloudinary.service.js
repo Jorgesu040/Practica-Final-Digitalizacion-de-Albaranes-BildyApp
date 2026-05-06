@@ -40,12 +40,7 @@ class CloudinaryService {
      * - `uploadPromise`: Promesa que se resuelve con el resultado de Cloudinary (URL, public_id) una vez que el stream recibe el evento `.end()` y se completa/rechaza la subida.
      */
      getUploadStream(options = {}) {
-        let resolveUpload, rejectUpload;
-
-        const uploadPromise = new Promise((resolve, reject) => {
-            resolveUpload = resolve
-            rejectUpload = reject
-        })
+        const { promise: uploadPromise, resolve, reject } = Promise.withResolvers();
 
         const uploadStream = cloudinary.uploader.upload_stream(
                 {
@@ -55,9 +50,9 @@ class CloudinaryService {
                 },
                 (error, result) => {
                     if (error) {
-                        rejectUpload(error);
+                        reject(error);
                     } else {
-                        resolveUpload(result)
+                        resolve(result)
                     }
                 }
             );

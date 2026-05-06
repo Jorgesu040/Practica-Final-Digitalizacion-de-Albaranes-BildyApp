@@ -7,6 +7,13 @@ import User from '../src/models/user.model.js';
 import mailService from '../src/services/mail.service.js';
 import cloudinaryService from '../src/services/cloudinary.service.js';
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const imagePath = path.join(__dirname, 'mockResources', 'imagenFirma.png');
+
 mailService.sendEmail = jest.fn().mockResolvedValue(true);
 cloudinaryService.uploadImage = jest.fn().mockResolvedValue({ secure_url: 'https://cloudinary.com/test_logo.png', public_id: 'test_logo_id' });
 cloudinaryService.delete = jest.fn().mockResolvedValue(true);
@@ -673,12 +680,11 @@ describe('Auth Controller (User Endpoints)', () => {
 
         describe('Happy Path', () => {
             it('Subida válida: URL del logo devuelta', async () => {
-                const fakeImage = Buffer.from('fake-image-data');
 
                 const res = await request(app)
                     .patch('/api/user/logo')
                     .set('Authorization', `Bearer ${adminWithCompanyToken}`)
-                    .attach('logo', fakeImage, { filename: 'logo.png', contentType: 'image/png' });
+                    .attach('logo', imagePath);
 
                 expect(res.statusCode).toBe(200);
                 expect(res.body.message).toBeDefined();
@@ -708,12 +714,11 @@ describe('Auth Controller (User Endpoints)', () => {
             });
 
             it('Sin empresa: COMPANY_NOT_FOUND', async () => {
-                const fakeImage = Buffer.from('fake-image-data');
 
                 const res = await request(app)
                     .patch('/api/user/logo')
                     .set('Authorization', `Bearer ${adminNoCompanyToken}`)
-                    .attach('logo', fakeImage, { filename: 'logo.png', contentType: 'image/png' });
+                    .attach('logo', imagePath);
 
                 expect(res.statusCode).toBe(404);
                 expect(res.body.code).toBe('COMPANY_NOT_FOUND');
