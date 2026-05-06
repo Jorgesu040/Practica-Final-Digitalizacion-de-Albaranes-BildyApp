@@ -1,6 +1,4 @@
-import { version } from 'mongoose'
 import swaggerJsdoc from 'swagger-jsdoc'
-import { de } from 'zod/v4/locales';
 
 const options = {
     definition: {

@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 import crypto from 'node:crypto'
+import { AppError } from './AppError.js'
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m';
@@ -32,8 +33,6 @@ export const verifyAccessToken = (tokenJwt) => {
     try {
         return jwt.verify(tokenJwt, JWT_SECRET)
     } catch (err) {
-        // TODO: throw error to handler
-        console.log("Error verificando token:", err.message)
-        return null;
+        throw AppError.unauthorized('Token no válido o expirado', 'INVALID_TOKEN');
     }
 }

@@ -16,7 +16,7 @@ export const authMiddleware = async (socket, next) => {
   try {
     const decoded = verifyAccessToken(token);
     
-    if (!decoded || !decoded._id) {
+    if (!decoded?._id) {
       return next(AppError.unauthorized('Token de autenticación inválido', 'NOT_SESSION'));
     }
 

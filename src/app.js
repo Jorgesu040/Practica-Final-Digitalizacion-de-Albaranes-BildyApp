@@ -10,8 +10,10 @@ import routes from './routes/index.js'
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpecs from './docs/swagger.js';
-import { createServer } from 'http';
+import { createServer } from 'node:http';
 import { configureSocket } from './config/socket.js';
+import { AppError } from './utils/AppError.js';
+import mongoose from 'mongoose';
 
 const app = express();
 const httpServer = createServer(app);
@@ -41,7 +43,9 @@ const mongoSanitizeExpress5 = (req, res, next) => {
 };
 
 // Middleware globales
-app.use(cors())
+app.use(cors({
+    origin: process.env.CLIENT_URL || '*'
+}));
 app.use(helmet())
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
@@ -74,9 +78,7 @@ app.get('/health', async (req, res) => {
         await checkDatabaseConnection();
         healthcheck.db = 'connected';
     } catch (error) {
-        healthcheck.status = 'error';
-        healthcheck.db = 'disconnected';
-        return res.status(503).json(healthcheck);
+        throw AppError.internal(error.message, 'DATABASE_CONNECTION_ERROR');
     }
 
     res.json(healthcheck);

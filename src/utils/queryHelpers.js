@@ -57,7 +57,7 @@ export const buildClientQuery = (query, company) => {
  *   - skip: número de documentos a saltar (calculado a partir de page y limit)
  *  - Filtrado:
  *   - name: filtro por nombre (case-insensitive, búsqueda parcial)
- *   - client: filtro por clientId (TODO: lanza error si el clientId no existe)
+ *   - client: filtro por clientId
  *   - active: filtra si el proyecto está activo actualmente (true|false)
  *  - Ordenación:
  *   - sort: campo a ordenar (default 'createdAt', orden descendente). Si el campo empieza con '-', orden ascendente.
@@ -93,8 +93,8 @@ export const buildProjectQuery = (query, company) => {
  *   - limit: número de clientes por página (default 10)
  *   - skip: número de documentos a saltar (calculado a partir de page y limit)
  *  - Filtrado:
- *   - project: filtro por projectId (TODO: lanza error si el projectId no existe)
- *   - client: filtro por clientId (TODO: lanza error si el clientId no existe)
+ *   - project: filtro por projectId
+ *   - client: filtro por clientId
  *   - format: filtro por formato del albarán (hours|material)
  *   - signed: filtro por si el albarán está firmado o no (true|false)
  *   - from y to: filtro por rango de fechas (workDate)

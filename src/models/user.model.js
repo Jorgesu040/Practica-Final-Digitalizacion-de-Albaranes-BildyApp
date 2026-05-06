@@ -36,7 +36,7 @@ const userSchema = new mongoose.Schema(
             uppercase: true,
             minlength: [9, 'El NIF debe tener exactamente 9 caracteres'],
             maxlength: [9, 'El NIF debe tener exactamente 9 caracteres'],
-            match: [/^[0-9]{8}[A-Z]$/, 'El NIF debe tener 8 dígitos seguidos de una letra'],
+            match: [/^\d{8}[A-Z]$/, 'El NIF debe tener 8 dígitos seguidos de una letra'],
             validate: {
                 validator: checkFormatNIF,
                 message: 'El NIF no es válido'
@@ -62,7 +62,7 @@ const userSchema = new mongoose.Schema(
             type: String,
             minlength: [6, 'El código de verificación debe tener 6 caracteres'],
             maxlength: [6, 'El código de verificación debe tener 6 caracteres'],
-            match: [/^[0-9]{6}$/, 'El código de verificación debe contener 6 dígitos'],
+            match: [/^\d{6}$/, 'El código de verificación debe contener 6 dígitos'],
             select: false
         },
         verificationAttempts: {

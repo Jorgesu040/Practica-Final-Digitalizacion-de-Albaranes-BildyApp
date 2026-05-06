@@ -121,7 +121,7 @@ export const registerUser = async (req, res) => {
             `Tu código de verificación es: ${verificationCode}. Úsalo para activar tu cuenta.`
         );
     } catch (error) {
-        throw AppError.email('No se pudo enviar el correo de verificación. Por favor, contacta con soporte.', 'REGISTRATION_EMAIL_FAILED');
+        throw AppError.email('No se pudo enviar el correo de verificación', 'REGISTRATION_EMAIL_FAILED');
     }
 
     notificationEmitter.emit('user:registered', {
@@ -383,8 +383,7 @@ export const uploadCompanyLogo = async (req, res) => {
         if (err.isOperational) {
             throw err;
         }
-        console.log(err)
-        throw AppError.internal('ERR_UPLOADING_LOGO', 'ERR_UPLOADING_LOGO')
+        throw err
     }
 }
 

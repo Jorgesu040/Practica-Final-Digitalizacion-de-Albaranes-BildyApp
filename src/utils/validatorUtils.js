@@ -5,11 +5,11 @@ export const checkFormatNIF = (nif) => {
     }
 
     const normalizedNif = nif.trim().toUpperCase();
-    if (!/^[0-9]{8}[A-Z]$/.test(normalizedNif)) {
+    if (!/^\d{8}[A-Z]$/.test(normalizedNif)) {
         return false;
     }
 
-    const numberPart = parseInt(normalizedNif.slice(0, 8), 10);
+    const numberPart = Number.parseInt(normalizedNif.slice(0, 8), 10);
     const letterPart = normalizedNif.charAt(8);
     const validLetters = 'TRWAGMYFPDXBNJZSQVHLCKE';
     const expectedLetter = validLetters[numberPart % 23];
@@ -33,7 +33,7 @@ export const checkFormatCIF = (cif) => {
     let sumaImpares = 0;
 
     for (let i = 0; i < digits.length; i++) {
-        const n = parseInt(digits[i], 10);
+        const n = Number.parseInt(digits[i], 10);
         if (i % 2 !== 0) {
             sumaPares += n;
         } else {

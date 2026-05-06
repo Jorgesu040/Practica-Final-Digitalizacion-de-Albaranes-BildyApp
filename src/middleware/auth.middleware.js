@@ -14,7 +14,7 @@ const authMiddleware = async (req, res, next) => {
 
         const dataToken = verifyAccessToken(token)
 
-        if (!dataToken ||  !dataToken._id) {
+        if (!dataToken?._id) {
             return next(AppError.unauthorized('Token de autenticación inválido', 'NOT_SESSION'));
         }
 
