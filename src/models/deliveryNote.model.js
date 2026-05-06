@@ -157,6 +157,12 @@ deliveryNoteSchema.set('toObject', { virtuals: true });
 
 deliveryNoteSchema.plugin(softDeletePlugin);
 
+// Índices para optimizar consultas frecuentes y el Dashboard
+deliveryNoteSchema.index({ company: 1, deleted: 1, workDate: -1 }); // Listado cronológico y Dashboard por mes
+deliveryNoteSchema.index({ company: 1, deleted: 1, project: 1, format: 1 }); // Dashboard: horas por proyecto
+deliveryNoteSchema.index({ company: 1, deleted: 1, client: 1 }); // Filtrado por cliente
+deliveryNoteSchema.index({ company: 1, deleted: 1, signed: 1 }); // Filtrado por estado de firma
+
 const DeliveryNote = mongoose.model('DeliveryNote', deliveryNoteSchema)
 
 export default DeliveryNote

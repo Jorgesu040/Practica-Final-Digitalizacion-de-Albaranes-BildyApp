@@ -65,6 +65,10 @@ clientSchema.set('toObject', { virtuals: true });
 
 clientSchema.plugin(softDeletePlugin);
 
+// Índices para optimizar consultas frecuentes
+clientSchema.index({ company: 1, deleted: 1, name: 1 }); // Búsqueda parcial por nombre filtrada por compañía
+clientSchema.index({ company: 1, deleted: 1, createdAt: -1 }); // Listado ordenado por fecha
+
 const Client = mongoose.model('Client', clientSchema)
 
 export default Client

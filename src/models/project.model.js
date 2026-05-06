@@ -70,6 +70,12 @@ projectSchema.plugin(softDeletePlugin);
 // Índice compuesto: el projectCode solo es único dentro de la misma empresa
 projectSchema.index({ projectCode: 1, company: 1 }, { unique: true });
 
+// Índices para optimizar consultas frecuentes
+projectSchema.index({ company: 1, deleted: 1, name: 1 }); // Búsqueda parcial por nombre filtrada por compañía
+projectSchema.index({ company: 1, deleted: 1, client: 1 }); // Filtrado por cliente
+projectSchema.index({ company: 1, deleted: 1, active: 1 }); // Filtrado por proyectos activos
+projectSchema.index({ company: 1, deleted: 1, createdAt: -1 }); // Listado ordenado por fecha
+
 const Project = mongoose.model('Project', projectSchema)
 
 export default Project
