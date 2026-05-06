@@ -1,0 +1,165 @@
+# Variables
+@baseUrl = http://localhost:3000
+@email = usuario@test.com
+@password = Password123!
+
+# ── 1. Registro ──
+# @name register
+POST {{baseUrl}}/api/user/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+@token = {{register.response.body.token}}
+@refreshToken = {{register.response.body.refreshToken}}
+@verificationCode = {{register.response.body.verificationCode}}
+
+# ── 2. Validación de email ──
+# @name validateEmail
+PUT {{baseUrl}}/api/user/validation
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "{{verificationCode}}"
+}
+
+###
+# ── 3. Login ──
+# @name login
+POST {{baseUrl}}/api/user/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+@token = {{login.response.body.token}}
+@refreshToken = {{login.response.body.refreshToken}}
+
+# ── 4. Onboarding Personal ──
+# @name onboardingUser
+PUT {{baseUrl}}/api/user/register
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Juan",
+  "lastName": "Pérez",
+  "nif": "00000000T",
+  "address": {
+    "street": "Calle Falsa",
+    "number": 123,
+    "postalCode": "28000",
+    "city": "Madrid",
+    "province": "Madrid"
+  }
+}
+
+###
+# ── 5. Onboarding de Empresa (Sociedad) ──
+# @name onboardingCompany
+PATCH {{baseUrl}}/api/user/company
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "isFreelance": false,
+  "name": "Empresa de Pruebas SL",
+  "cif": "B00000018",
+  "address": {
+    "street": "Avenida Siempre Viva",
+    "number": 742,
+    "postalCode": "28001",
+    "city": "Madrid",
+    "province": "Madrid"
+  }
+}
+
+###
+# ── 6. Subida de Logo ──
+# @name uploadLogo
+PATCH {{baseUrl}}/api/user/logo
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="logo"; filename="logo.png"
+Content-Type: image/png
+
+< ./tests/mockResources/imagenFirma.png
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+###
+# ── 7. Invitar empleado ──
+# @name inviteUser
+POST {{baseUrl}}/api/user/invite
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "empleado@test.com",
+  "password": "Password123!",
+  "name": "Ana",
+  "lastName": "Gómez",
+  "nif": "00000000T"
+}
+
+###
+# ── 8. Ver perfil ──
+# @name getProfile
+GET {{baseUrl}}/api/user
+Authorization: Bearer {{token}}
+
+###
+# ── 9. Cambiar contraseña ──
+# @name changePassword
+PUT {{baseUrl}}/api/user/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "{{password}}",
+  "newPassword": "NewPassword123!"
+}
+
+###
+# ── 10. Refresh Token ──
+# @name refreshTokenRequest
+POST {{baseUrl}}/api/user/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+###
+@newToken = {{refreshTokenRequest.response.body.token}}
+
+# ── 11. Logout ──
+# @name logout
+POST {{baseUrl}}/api/user/logout
+Authorization: Bearer {{newToken}}
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+###
+# ── 12. Soft Delete ──
+# @name softDeleteUser
+DELETE {{baseUrl}}/api/user?soft=true
+Authorization: Bearer {{newToken}}
+
+###
+# ── 13. Hard Delete ──
+# @name hardDeleteUser
+DELETE {{baseUrl}}/api/user
+Authorization: Bearer {{newToken}}

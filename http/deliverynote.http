@@ -1,0 +1,99 @@
+# Variables
+@baseUrl = http://localhost:3000
+@token = <token del admin con empresa>
+@projectId = <_id de proyecto existente>
+
+# ── 1. Crear albarán (formato material) ──
+# @name createMaterialDeliveryNote
+POST {{baseUrl}}/api/deliverynote
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "project": "{{projectId}}",
+  "workDate": "2026-05-06T00:00:00Z",
+  "description": "Entrega de materiales",
+  "format": "material",
+  "material": "Ladrillos",
+  "quantity": 500,
+  "unit": "Unidades"
+}
+
+###
+@deliveryNoteId = {{createMaterialDeliveryNote.response.body.deliveryNote._id}}
+
+# ── 2. Crear albarán (formato horas) ──
+# @name createHoursDeliveryNote
+POST {{baseUrl}}/api/deliverynote
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "project": "{{projectId}}",
+  "workDate": "2026-05-06T00:00:00Z",
+  "description": "Jornada de trabajo",
+  "format": "hours",
+  "hours": 8,
+  "workers": [
+    { "name": "Juan Pérez", "hours": 4 },
+    { "name": "Ana Gómez", "hours": 4 }
+  ]
+}
+
+###
+@hoursNoteId = {{createHoursDeliveryNote.response.body.deliveryNote._id}}
+
+# ── 3. Listar albaranes ──
+# @name getDeliveryNotes
+GET {{baseUrl}}/api/deliverynote
+Authorization: Bearer {{token}}
+
+###
+# ── 4. Filtrar por proyecto ──
+# @name getDeliveryNotesByProject
+GET {{baseUrl}}/api/deliverynote?project={{projectId}}
+Authorization: Bearer {{token}}
+
+###
+# ── 5. Filtrar por formato ──
+# @name getDeliveryNotesByFormat
+GET {{baseUrl}}/api/deliverynote?format=material
+Authorization: Bearer {{token}}
+
+###
+# ── 6. Ordenar por fecha ──
+# @name getDeliveryNotesSorted
+GET {{baseUrl}}/api/deliverynote?sort=-workDate
+Authorization: Bearer {{token}}
+
+###
+# ── 7. Obtener por ID ──
+# @name getDeliveryNoteById
+GET {{baseUrl}}/api/deliverynote/{{deliveryNoteId}}
+Authorization: Bearer {{token}}
+
+###
+# ── 8. Firmar albarán (multipart con imagen) ──
+# @name signDeliveryNote
+PATCH {{baseUrl}}/api/deliverynote/{{deliveryNoteId}}/sign
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="signatureImg"; filename="firma.png"
+Content-Type: image/png
+
+< ./tests/mockResources/imagenFirma.png
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+###
+# ── 9. Generar/Descargar PDF ──
+# @name getDeliveryNotePdf
+GET {{baseUrl}}/api/deliverynote/pdf/{{deliveryNoteId}}
+Authorization: Bearer {{token}}
+
+###
+# ── 10. Eliminar albarán ──
+# @name deleteDeliveryNote
+DELETE {{baseUrl}}/api/deliverynote/{{deliveryNoteId}}
+Authorization: Bearer {{token}}

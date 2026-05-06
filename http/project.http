@@ -1,0 +1,106 @@
+# Variables
+@baseUrl = http://localhost:3000
+@token = <token del admin con empresa>
+@clientId = <_id de cliente existente>
+
+# ── 1. Crear proyecto mínimo ──
+# @name createMinProject
+POST {{baseUrl}}/api/project
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "client": "{{clientId}}",
+  "name": "Proyecto Básico",
+  "projectCode": "PRJ-001"
+}
+
+###
+@projectId = {{createMinProject.response.body.project._id}}
+
+# ── 2. Crear proyecto completo ──
+# @name createFullProject
+POST {{baseUrl}}/api/project
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "client": "{{clientId}}",
+  "name": "Proyecto Completo",
+  "projectCode": "PRJ-002",
+  "email": "proyecto@cliente.com",
+  "address": {
+    "street": "Calle Obra",
+    "number": 10,
+    "postalCode": "28004",
+    "city": "Madrid",
+    "province": "Madrid"
+  },
+  "notes": "Proyecto iniciado con éxito"
+}
+
+###
+# ── 3. Listar proyectos ──
+# @name getProjects
+GET {{baseUrl}}/api/project
+Authorization: Bearer {{token}}
+
+###
+# ── 4. Filtrar por nombre ──
+# @name getProjectsFiltered
+GET {{baseUrl}}/api/project?name=Proyecto
+Authorization: Bearer {{token}}
+
+###
+# ── 5. Filtrar por cliente ──
+# @name getProjectsByClient
+GET {{baseUrl}}/api/project?client={{clientId}}
+Authorization: Bearer {{token}}
+
+###
+# ── 6. Ordenar ──
+# @name getProjectsSorted
+GET {{baseUrl}}/api/project?sort=-createdAt
+Authorization: Bearer {{token}}
+
+###
+# ── 7. Obtener por ID ──
+# @name getProjectById
+GET {{baseUrl}}/api/project/{{projectId}}
+Authorization: Bearer {{token}}
+
+###
+# ── 8. Actualizar nombre y notas ──
+# @name updateProject
+PUT {{baseUrl}}/api/project/{{projectId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Proyecto Básico Actualizado",
+  "notes": "Notas actualizadas del proyecto"
+}
+
+###
+# ── 9. Archivar (Soft Delete) ──
+# @name archiveProject
+DELETE {{baseUrl}}/api/project/{{projectId}}?soft=true
+Authorization: Bearer {{token}}
+
+###
+# ── 10. Listar archivados ──
+# @name getArchivedProjects
+GET {{baseUrl}}/api/project/archived
+Authorization: Bearer {{token}}
+
+###
+# ── 11. Restaurar ──
+# @name restoreProject
+PATCH {{baseUrl}}/api/project/{{projectId}}/restore
+Authorization: Bearer {{token}}
+
+###
+# ── 12. Eliminar definitivo (Hard Delete) ──
+# @name hardDeleteProject
+DELETE {{baseUrl}}/api/project/{{projectId}}
+Authorization: Bearer {{token}}

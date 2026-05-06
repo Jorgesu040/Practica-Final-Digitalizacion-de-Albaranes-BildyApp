@@ -1,0 +1,122 @@
+# Variables
+@baseUrl = http://localhost:3000
+@token = <token del admin con empresa>
+
+# ── 1. Crear cliente mínimo ──
+# @name createMinClient
+POST {{baseUrl}}/api/client
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Cliente Básico",
+  "cif": "B00000026"
+}
+
+###
+@clientId = {{createMinClient.response.body.client._id}}
+
+# ── 2. Crear cliente completo ──
+# @name createFullClient
+POST {{baseUrl}}/api/client
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Cliente Completo",
+  "cif": "B00000034",
+  "email": "contacto@clientecompleto.com",
+  "phone": "600123456",
+  "address": {
+    "street": "Calle Mayor",
+    "number": 1,
+    "postalCode": "28002",
+    "city": "Madrid",
+    "province": "Madrid"
+  }
+}
+
+###
+# ── 3. Listar clientes ──
+# @name getClients
+GET {{baseUrl}}/api/client
+Authorization: Bearer {{token}}
+
+###
+# ── 4. Listar con paginación ──
+# @name getClientsPaged
+GET {{baseUrl}}/api/client?page=1&limit=5
+Authorization: Bearer {{token}}
+
+###
+# ── 5. Filtrar por nombre ──
+# @name getClientsFiltered
+GET {{baseUrl}}/api/client?name=Cliente
+Authorization: Bearer {{token}}
+
+###
+# ── 6. Ordenar ──
+# @name getClientsSorted
+GET {{baseUrl}}/api/client?sort=-createdAt
+Authorization: Bearer {{token}}
+
+###
+# ── 7. Obtener por ID ──
+# @name getClientById
+GET {{baseUrl}}/api/client/{{clientId}}
+Authorization: Bearer {{token}}
+
+###
+# ── 8. Actualizar parcial ──
+# @name updateClientPartial
+PUT {{baseUrl}}/api/client/{{clientId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Cliente Básico Actualizado"
+}
+
+###
+# ── 9. Actualizar completo ──
+# @name updateClientFull
+PUT {{baseUrl}}/api/client/{{clientId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Cliente Básico Reformado",
+  "email": "nuevo@clientebasico.com",
+  "phone": "600654321",
+  "address": {
+    "street": "Calle Menor",
+    "number": 2,
+    "postalCode": "28003",
+    "city": "Madrid",
+    "province": "Madrid"
+  }
+}
+
+###
+# ── 10. Archivar (Soft Delete) ──
+# @name archiveClient
+DELETE {{baseUrl}}/api/client/{{clientId}}?soft=true
+Authorization: Bearer {{token}}
+
+###
+# ── 11. Listar archivados ──
+# @name getArchivedClients
+GET {{baseUrl}}/api/client/archived
+Authorization: Bearer {{token}}
+
+###
+# ── 12. Restaurar ──
+# @name restoreClient
+PATCH {{baseUrl}}/api/client/{{clientId}}/restore
+Authorization: Bearer {{token}}
+
+###
+# ── 13. Eliminar definitivo (Hard Delete) ──
+# @name hardDeleteClient
+DELETE {{baseUrl}}/api/client/{{clientId}}
+Authorization: Bearer {{token}}

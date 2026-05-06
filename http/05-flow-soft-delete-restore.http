@@ -12,6 +12,15 @@ Content-Type: application/json
   "password": "{{restorePassword}}"
 }
 
+### E1.1 Validar email (poner code real de BBDD)
+PUT {{host}}/api/user/validation
+Content-Type: application/json
+Authorization: Bearer {{register_restore.response.body.token}}
+
+{
+  "code": "000000"
+}
+
 ### E2. Login usuario para restauración
 # @name login_restore
 POST {{host}}/api/user/login
@@ -27,12 +36,22 @@ DELETE {{host}}/api/user?soft=true
 Authorization: Bearer {{login_restore.response.body.token}}
 
 ### E4. Registrar mismo email para restaurar cuenta eliminada lógicamente
+# @name register_restore2
 POST {{host}}/api/user/register
 Content-Type: application/json
 
 {
   "email": "{{restoreEmail}}",
   "password": "{{restorePassword}}"
+}
+
+### E4.1 Validar email tras restauración (poner code real de BBDD)
+PUT {{host}}/api/user/validation
+Content-Type: application/json
+Authorization: Bearer {{register_restore2.response.body.token}}
+
+{
+  "code": "000000"
 }
 
 ### E5. Login posterior a restauración

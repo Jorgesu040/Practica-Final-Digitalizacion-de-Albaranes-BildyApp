@@ -3,6 +3,8 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
 import mongoSanitize from 'express-mongo-sanitize'
+import morganBody from 'morgan-body';
+import { loggerStream } from './services/logger.service.js';
 import dbConnect, { checkDatabaseConnection } from './config/db.js'
 import routes from './routes/index.js'
 import { errorHandler, notFound } from './middleware/error-handler.js';
