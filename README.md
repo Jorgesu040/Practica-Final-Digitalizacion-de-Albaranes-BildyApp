@@ -1,13 +1,31 @@
-# Práctica Final - Digitalización de Albaranes - BildyApp
+# BildyApp
 
-Backend REST de BildyApp para la práctica final de Programación Web 2.
-Extiende la práctica intermedia implementando la gestión completa de clientes, proyectos y albaranes, incluyendo subida de firmas, generación de PDFs y notificaciones en tiempo real mediante WebSockets.
+Backend REST para registrar albaranes de materiales y horas de trabajo. Cada albarán se vincula a un proyecto, un cliente y la empresa del usuario. La API genera un PDF, admite la firma del cliente y avisa de los cambios en tiempo real mediante Socket.IO.
+
+![Vista previa del PDF generado por BildyApp para un albarán de 24 paneles aislantes, pendiente de firma](docs/media/albaran-demo.png)
+
+[Ver el PDF completo](docs/media/albaran-demo.pdf)
+
+## Generar un albarán de muestra
+
+Con Node.js 22 o superior, ejecuta desde la raíz del repositorio:
+
+```bash
+npm ci
+node scripts/demo-delivery-note.mjs
+```
+
+El script crea un cliente, un proyecto y un albarán con MongoDB temporal y guarda el resultado en `albaran-demo.pdf`.
+
+Para explorar los demás endpoints, abre [Swagger UI en `/api-docs/`](http://localhost:3000/api-docs/) tras arrancar la API, o consulta las [peticiones de albaranes](http/deliverynote.http) y el [flujo de alta de empresa](http/01-flow-empresa-existente.http).
+
+Trabajo de Programación Web II en U-tad. Amplía la [práctica intermedia de gestión de usuarios](https://github.com/Jorgesu040/Practica-Intermedia-Gestion-de-Usuarios-BildyApp).
 
 ## Stack
 
 - Node.js 22+
 - Express 5
-- MongoDB Atlas + Mongoose
+- MongoDB + Mongoose
 - Zod
 - JWT + bcryptjs
 - Multer + Cloudinary (Almacenamiento de firmas)
@@ -18,13 +36,13 @@ Extiende la práctica intermedia implementando la gestión completa de clientes,
 ## Requisitos
 
 - Node.js 22 o superior
-- Acceso a una base de datos MongoDB Atlas
-- Credenciales de Cloudinary
+- Una instancia de MongoDB local o en Atlas para ejecutar el servidor con persistencia
+- Credenciales de Cloudinary para almacenar firmas y PDFs firmados
 
 ## Instalación
 
 ```bash
-npm install
+npm ci
 ```
 
 ## Variables de entorno
@@ -39,7 +57,7 @@ Variables usadas por la API:
 - `DB_URI`
 - `JWT_SECRET`
 - `JWT_EXPIRES_IN` (por defecto `15m`)
-- `JWT_REFRESH_TOKEN_EXPIRES_IN` (por defecto `7` dias)
+- `JWT_REFRESH_TOKEN_EXPIRES_IN` (por defecto `7` días)
 - `CLOUDINARY_CLOUD_NAME`
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET`
@@ -73,7 +91,7 @@ npm test
 - Middleware de roles (`admin`, `guest`)
 - Middleware de estado verificado en rutas sensibles
 
-## Flujos clave y Funcionalidades (Práctica Final)
+## Funcionalidades
 
 ### Gestión de Entidades
 
@@ -83,10 +101,10 @@ npm test
 
 ### Firmas y Generación de PDF
 
-- Existe un endpoint específico (`PUT /api/deliverynote/:id/sign`) que permite firmar un albarán subiendo una imagen mediante `multipart/form-data`.
+- Existe un endpoint específico (`PATCH /api/deliverynote/:id/sign`) que permite firmar un albarán subiendo una imagen mediante `multipart/form-data`.
 - Las firmas se suben a **Cloudinary**.
 - Una vez firmado, el albarán no puede volver a editarse ni borrarse, y se genera un documento **PDF** (usando `pdfkit`) que queda almacenado de forma permanente.
-- Los PDFs pueden descargarse a través del endpoint `GET /api/deliverynote/:id/pdf`.
+- Los PDFs pueden descargarse a través del endpoint `GET /api/deliverynote/pdf/:id`.
 
 ### WebSockets (Tiempo Real)
 
@@ -110,7 +128,7 @@ Además de los endpoints heredados de `/api/user`, la API expone:
 
 **Clientes (`/api/client`)**
 
-- `POST /` - Crear cliente
+- `POST /` - Crear cliente (`201 Created`)
 - `GET /` - Listar clientes (paginación, filtros `name`, `cif`, `address.city`)
 - `GET /archived` - Listar clientes archivados (soft delete)
 - `GET /:id` - Obtener cliente
@@ -133,8 +151,8 @@ Además de los endpoints heredados de `/api/user`, la API expone:
 - `POST /` - Crear albarán (formato `material` o `hours`)
 - `GET /` - Listar albaranes
 - `GET /:id` - Obtener albarán
-- `PUT /:id/sign` - Firmar albarán (`multipart/form-data`, campo `signature`)
-- `GET /:id/pdf` - Descargar PDF generado del albarán
+- `PATCH /:id/sign` - Firmar albarán (`multipart/form-data`, campo `signatureImg`)
+- `GET /pdf/:id` - Descargar el PDF del albarán
 - `DELETE /:id` - Borrar albarán (solo el creador o un admin)
 
 ## Estructura de proyecto
@@ -161,16 +179,3 @@ Practica-Final-Digitalizacion-de-Albaranes-BildyApp/
   .env.example
   api.http
 ```
-
-## Estado de entrega
-
-Proyecto alineado con la práctica final de Digitalización de Albaranes en:
-
-- ESM, Node 22+, async/await
-- Arquitectura MVC y abstracción en Servicios
-- Sockets protegidos y Rooms por Compañía
-- Generación de PDFs (PDFKit) y Cloud Storage (Cloudinary)
-- Subida de archivos con Multer
-- Validación robusta de datos con Zod
-- Gestión de Soft Delete y consultas paginadas
-- Testing implementado con base de datos en RAM (mongodb-memory-server)
